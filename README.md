@@ -13,6 +13,8 @@ npm run dev
 
 Open http://localhost:3000. `npm run build` produces a static site in `out/`, suitable for Vercel or another static host. Install dependencies before building: the `postinstall` script copies the solver's JavaScript and WebAssembly files into `public/solver/`. Run `npm test` and `npm run lint` to check the project.
 
+Use the navigation to manage qualifications, shifts, employees, and positions on separate pages, and generate or edit schedules on the Schedule page. On each management page, use Add new or the row's edit and delete icons; changes in a form are saved only when you select Save. Renaming a qualification updates its references in the current configuration. Deleting a qualification or shift removes its references from the current configuration, but saved schedules remain unchanged.
+
 ## Scheduling rules
 
 Define qualifications, 8-hour shift types, employees, and positions. For each employee, select qualifications and shift types they cannot work. For each position, select its required shift types and weekdays. Every selected shift requires one employee; a position with selected qualifications can be filled by anyone with **any one** of those qualifications. An empty qualification list means anyone is eligible.

@@ -16,6 +16,10 @@ button.secondary { background: white; color: #225548; border-color: #aac3ba; }
 button.text-button { border: 0; background: transparent; padding: 3px; color: #985046; }
 input:not([type=checkbox]), select { border: 1px solid #afbec5; border-radius: 6px; padding: 8px; background: white; color: #172534; min-width: 0; }
 input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #77c8bb; outline-offset: 2px; }
+.navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+.navigation a { padding: 9px 13px; border-radius: 6px; color: #225548; text-decoration: none; font-weight: 600; }
+.navigation a:hover, .navigation a[aria-current=page] { background: #dceee9; }
+.navigation a:focus-visible { outline: 3px solid #77c8bb; outline-offset: 2px; }
 .actions, .add { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .add label, section > label { font-size: .85rem; font-weight: 600; }
 .notice, .feedback { border-radius: 8px; padding: 15px 18px; background: #e3f2ee; color: #275b4f; }
@@ -29,6 +33,17 @@ section > p { margin: 8px 0 18px; font-size: .93rem; }
 .chip button { color: #526e66; background: none; border: 0; padding: 0 0 0 5px; }
 .item { margin-top: 14px; padding: 15px; border: 1px solid #e0e9e9; border-radius: 8px; }
 .item-heading { display: flex; justify-content: space-between; gap: 12px; }
+.management-actions { margin: 18px 0; }
+.management-form { margin: 0 0 20px; }
+.management-form h3 { margin: 0 0 14px; }
+.form-fields { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.form-fields label { font-size: .85rem; font-weight: 600; }
+.form-actions { margin-top: 18px; }
+.form-error { color: #a12c23; }
+.row-actions { white-space: nowrap; }
+button.icon-button { padding: 6px; color: #225548; border: 0; background: transparent; vertical-align: middle; }
+button.icon-button:hover { background: #edf4f2; }
+button.icon-button.delete { color: #985046; }
 .check-group { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; font-size: .88rem; }
 .check-group > span { min-width: 190px; color: #526371; }
 .check-group > div { display: flex; flex-wrap: wrap; gap: 10px; }
