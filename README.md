@@ -13,7 +13,7 @@ npm run dev
 
 Open http://localhost:3000. `npm run build` produces a static site in `out/`, suitable for Vercel or another static host. Install dependencies before building: the `postinstall` script copies the solver's JavaScript and WebAssembly files into `public/solver/`. Run `npm test` and `npm run lint` to check the project.
 
-Use the navigation to manage qualifications, shifts, employees, and positions on separate pages, and generate or edit schedules on the Schedule page. On each management page, use Add new or the row's edit and delete icons; changes in a form are saved only when you select Save. Renaming a qualification updates its references in the current configuration. Deleting a qualification or shift removes its references from the current configuration, but saved schedules remain unchanged.
+Use the navigation to manage qualifications, shifts, employees, and positions on separate pages, and generate or edit schedules on the Schedule page. Select a month and enter a four-digit year to generate a schedule. On each management page, use Add new or the row's edit and delete icons; changes in a form are saved only when you select Save. Renaming a qualification updates its references in the current configuration. Deleting a qualification or shift removes its references from the current configuration, but saved schedules remain unchanged.
 
 ## Scheduling rules
 
@@ -24,6 +24,8 @@ Generation covers the complete Monday–Sunday weeks intersecting the selected m
 Shift times use a fixed 24-hour wall clock; daylight-saving transitions are not accounted for. Check local labor and qualification requirements before using a schedule.
 
 If there is no feasible solution, the app minimizes the sum of uncovered shifts and deviations from five weekly shifts, while retaining eligibility, daily and rest constraints. The result is one possible minimum combined relaxation, not necessarily the only explanation or a unique set of conflicting rules. A solver timeout is reported separately and does not prove infeasibility.
+
+Saved schedules are displayed as Monday-first calendars, including the adjacent days in full weeks. Weekend days are shaded; each day groups its shift selectors into position columns. Scroll horizontally when needed to see the full calendar.
 
 Saved schedules are independent snapshots. **Overlapping weeks in different months are not synchronized, and shifts outside a generated range are not checked.** Review neighboring schedules together before using them operationally. Configuration changes do not alter previously saved schedules. Edits are staged so swaps can be made together; saving is blocked until every rule is satisfied again.
 

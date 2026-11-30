@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { buildModel, configErrors, DAYS, emptyConfig, makeSlots, monthDays, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
+import { buildModel, configErrors, emptyConfig, monthDays, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
 import { parseStore } from "@/lib/storage";
 import { Management } from "./management";
+import { ScheduleCalendar } from "./schedule-calendar";
 
 const KEY = "smart-scheduler-v1";
 const fresh = (): Store => ({ version: 1, config: emptyConfig(), schedules: [] });
@@ -22,7 +23,8 @@ export default function SchedulerApp({ page }: { page: Page }) {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [details, setDetails] = useState<string[]>([]);
-  const [month, setMonth] = useState("");
+  const [monthNumber, setMonthNumber] = useState("");
+  const [year, setYear] = useState("");
   const [working, setWorking] = useState(false);
   const [selected, setSelected] = useState("");
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
@@ -69,6 +71,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
   }
   function generate() {
     const errors = configErrors(store.config);
+    const month = `${year}-${monthNumber}`;
     try { monthDays(month); } catch { errors.push("Choose a valid month."); }
     if (errors.length) { setMessage("Fix the configuration before generating."); setDetails(errors); return; }
     if (store.schedules.some(s => s.month === month) && !window.confirm(`Replace the saved schedule for ${month}?`)) return;
@@ -120,7 +123,6 @@ export default function SchedulerApp({ page }: { page: Page }) {
   }
   const c = store.config;
   const schedule = store.schedules.find(s => s.month === selected);
-  const slots = schedule ? makeSlots(schedule.config, schedule.month) : [];
 
   return <main>
     <header><div><p className="eyebrow">LOCAL-FIRST STAFF PLANNING</p><h1>Smart Scheduler</h1><p>Build a schedule that respects your team and coverage requirements.</p></div>
@@ -134,12 +136,12 @@ export default function SchedulerApp({ page }: { page: Page }) {
     <fieldset disabled={!ready || working} className="workspace">
       {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> : <>
       <section><h2>Generate a schedule</h2><p>Full Monday–Sunday weeks are included, even when they extend into another month. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</p>
-        <div className="add"><label htmlFor="month">Month</label><input id="month" type="month" value={month} onChange={e => setMonth(e.target.value)} /><button onClick={generate}>Generate schedule</button></div>
+        <div className="add"><label htmlFor="month">Month</label><select id="month" value={monthNumber} onChange={e => setMonthNumber(e.target.value)}><option value="">Select a month</option>{["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>)}</select><label htmlFor="year">Year</label><input id="year" type="text" inputMode="numeric" placeholder="YYYY" maxLength={4} value={year} onChange={e => setYear(e.target.value)} /><button onClick={generate}>Generate schedule</button></div>
       </section>
       <section><h2>Schedule history</h2><p>Saved schedules retain the configuration used to create them. To swap shifts, make all changes first, then save them together.</p>
         <label htmlFor="history">Saved month</label>{" "}<select id="history" value={selected} onChange={e => selectSchedule(e.target.value)}><option value="">Select a schedule</option>{store.schedules.map(s => <option key={s.month} value={s.month}>{s.month}</option>)}</select>
         {schedule && <><div className="actions schedule-actions"><button onClick={() => saveDraft(schedule)} disabled={!draft}>Save changes</button><button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage("Edits discarded."); }} disabled={!draft}>Discard changes</button><button className="text-button" onClick={() => { if (window.confirm(`Delete the saved schedule for ${schedule.month}?`) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setSelected(""); setDraft(null); setMessage("Schedule deleted."); } }}>Delete schedule</button></div>
-          <div className="table-wrap"><table><thead><tr><th>Date</th><th>Position</th><th>Shift</th><th>Employee</th></tr></thead><tbody>{slots.map(slot => <tr key={slot.id}><td>{slot.date} · {DAYS[(new Date(`${slot.date}T00:00:00Z`).getUTCDay() + 6) % 7]}</td><td>{schedule.config.positions.find(p => p.id === slot.positionId)?.name}</td><td>{schedule.config.shifts.find(s => s.id === slot.shiftId)?.name}</td><td><select aria-label={`${slot.date} ${schedule.config.positions.find(p => p.id === slot.positionId)?.name} ${schedule.config.shifts.find(s => s.id === slot.shiftId)?.name}`} value={(draft || schedule.assignments)[slot.id] || ""} onChange={e => setDraft({ ...(draft || schedule.assignments), [slot.id]: e.target.value })}><option value="">Unassigned</option>{schedule.config.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></td></tr>)}</tbody></table></div></>}
+          <ScheduleCalendar schedule={schedule} assignments={draft || schedule.assignments} onChange={(slotId, employeeId) => setDraft({ ...(draft || schedule.assignments), [slotId]: employeeId })} /></>}
       </section></>}
     </fieldset>
     {working && <button className="secondary" onClick={() => { worker.current?.terminate(); worker.current = null; setWorking(false); setMessage("Generation cancelled; no schedule was saved."); }}>Cancel generation</button>}

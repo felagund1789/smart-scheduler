@@ -50,6 +50,22 @@ button.icon-button.delete { color: #985046; }
 .check-group label { white-space: nowrap; }
 .check-group em { color: #849397; }
 .schedule-actions { margin: 18px 0; }
+.calendar-wrap { overflow-x: auto; }
+.calendar { table-layout: fixed; border: 1px solid #dde6e7; }
+.calendar caption { text-align: left; font-weight: 600; padding: 0 0 12px; }
+.calendar th, .calendar td { border: 1px solid #dde6e7; padding: 8px; }
+.calendar th { position: static; }
+.calendar td { vertical-align: top; }
+.calendar .weekend { background: #e7f2ef; }
+.calendar-date { display: block; font-weight: 600; margin-bottom: 8px; }
+.calendar .outside-month .calendar-date { color: #788b91; }
+.calendar-positions { display: flex; align-items: stretch; }
+.calendar-position { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.calendar-position + .calendar-position { border-left: 1px solid #c9d9d5; margin-left: 6px; padding-left: 6px; }
+.calendar-shift { display: block; margin-top: 8px; font-size: .82rem; }
+.calendar-shift span { display: block; margin-bottom: 4px; }
+.calendar-shift select { width: 100%; }
+.calendar-empty { color: #788b91; font-size: .82rem; }
 .table-wrap { overflow-x: auto; max-height: 640px; overflow-y: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { padding: 9px; border-bottom: 1px solid #e5ecec; text-align: left; }
