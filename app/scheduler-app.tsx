@@ -24,7 +24,7 @@ function adjacentMonth(month: string, offset: number) {
 export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule";
 
 export default function SchedulerApp({ page }: { page: Page }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [store, setStore] = useState<Store>(fresh);
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
@@ -67,46 +67,46 @@ export default function SchedulerApp({ page }: { page: Page }) {
       setLoadError(null);
       return true;
     } catch (error) {
-      setMessage(`Could not save data on this device: ${error instanceof Error ? error.message : String(error)}`);
+      setMessage(t("saveFailed", { error: error instanceof Error ? error.message : String(error) }));
       return false;
     }
   }
   function updateConfig(config: Config) { if (save({ ...store, config })) { setMessage(""); setDetails([]); return true; } return false; }
   function selectSchedule(value: string) {
-    if (draft && !window.confirm("Discard unsaved schedule edits?")) return;
+    if (draft && !window.confirm(t("discardScheduleEdits"))) return;
     setSelected(value); setDraft(null); setDetails([]); setMessage("");
   }
   function generate() {
     if (selected < currentMonth()) {
-      setMessage("Schedules cannot be generated for past months.");
+      setMessage(t("pastGeneration"));
       setDetails([]);
       return;
     }
     const errors = configErrors(store.config);
     const month = selected;
     try { monthDays(month); } catch { errors.push({ key: "invalidMonth" }); }
-    if (errors.length) { setMessage("Fix the configuration before generating."); setDetails(errors.map(error => t(error.key, error.params))); return; }
-    if (store.schedules.some(s => s.month === month) && !window.confirm(`Replace the saved schedule for ${month}?`)) return;
-    if (draft && !window.confirm("Discard unsaved schedule edits?")) return;
+    if (errors.length) { setMessage(t("fixConfiguration")); setDetails(errors.map(error => t(error.key, error.params))); return; }
+    if (store.schedules.some(s => s.month === month) && !window.confirm(t("replaceSchedule", { month }))) return;
+    if (draft && !window.confirm(t("discardScheduleEdits"))) return;
     const config = structuredClone(store.config);
     const model = buildModel(config, month, false);
     const relaxed = buildModel(config, month, true);
-    setWorking(true); setMessage("Generating schedule…"); setDetails([]);
+    setWorking(true); setMessage(t("generating")); setDetails([]);
     const w = new Worker("/solver-worker.js", { type: "module" });
     worker.current = w;
     const finish = () => { w.terminate(); worker.current = null; setWorking(false); };
-    w.onerror = event => { finish(); setMessage(`Could not start the solver: ${event.message}`); };
+    w.onerror = event => { finish(); setMessage(t("solverStartFailed", { error: event.message })); };
     w.onmessage = ({ data }: MessageEvent<{ status: string; assignments?: Record<string, string>; message?: AppMessage; shortfalls?: { label: AppMessage; amount: number }[] }>) => {
       finish();
       if (data.status === "success" && data.assignments) {
         const schedule = { month, config, assignments: data.assignments };
         const problems = validateSchedule(schedule);
-        if (problems.length) { setMessage("The solver returned an invalid schedule; nothing was saved."); setDetails(problems.map(problem => t(problem.key, problem.params))); return; }
+        if (problems.length) { setMessage(t("invalidSolverSchedule")); setDetails(problems.map(problem => t(problem.key, problem.params))); return; }
         if (save({ ...store, schedules: [...store.schedules.filter(s => s.month !== month), schedule].sort((a, b) => b.month.localeCompare(a.month)) })) {
-          setSelected(month); setDraft(null); setMessage(`Schedule for ${month} generated and saved.`);
+          setSelected(month); setDraft(null); setMessage(t("scheduleGenerated", { month }));
         }
       } else if (data.status === "infeasible") {
-        setMessage("No valid schedule exists. One minimum combined relaxation of coverage and weekly shift counts is shown below; eligibility, one shift per day and rest remain enforced. Other combinations may also resolve the conflict.");
+        setMessage(t("infeasible"));
         setDetails((data.shortfalls || []).map(({ label, amount }) => t("shortfall", { label: t(label.key, label.params), amount })));
       } else setMessage(data.message ? t(data.message.key, data.message.params) : t("unexpectedSolver"));
     };
@@ -116,8 +116,8 @@ export default function SchedulerApp({ page }: { page: Page }) {
     if (!draft) return;
     const updated = { ...schedule, assignments: draft };
     const problems = validateSchedule(updated);
-    if (problems.length) { setMessage("Changes were not saved. Fix these violations:"); setDetails(problems.map(problem => t(problem.key, problem.params))); return; }
-    if (save({ ...store, schedules: store.schedules.map(s => s.month === schedule.month ? updated : s) })) { setDraft(null); setMessage("Schedule changes saved."); setDetails([]); }
+    if (problems.length) { setMessage(t("changesInvalid")); setDetails(problems.map(problem => t(problem.key, problem.params))); return; }
+    if (save({ ...store, schedules: store.schedules.map(s => s.month === schedule.month ? updated : s) })) { setDraft(null); setMessage(t("changesSaved")); setDetails([]); }
   }
   function exportData() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: "application/json" }));
@@ -127,9 +127,9 @@ export default function SchedulerApp({ page }: { page: Page }) {
     if (!f) return;
     try {
       const next = parseStore(await f.text());
-      if ((draft || editing) && !window.confirm("Discard unsaved edits?")) return;
-      if (!window.confirm("Replace all current configuration and saved schedules with this backup?")) return;
-      if (save(next)) { setDraft(null); setEditing(false); setRestoreVersion(v => v + 1); setMessage("Backup restored."); setDetails([]); }
+      if ((draft || editing) && !window.confirm(t("discardEdits"))) return;
+      if (!window.confirm(t("restoreConfirm"))) return;
+      if (save(next)) { setDraft(null); setEditing(false); setRestoreVersion(v => v + 1); setMessage(t("restored")); setDetails([]); }
     } catch (error) {
       const detail = error instanceof MessageError ? t(error.detail.key, error.detail.params) : error instanceof Error ? error.message : String(error);
       setMessage(t("restoreFailed", { error: detail })); setDetails([]);
@@ -142,35 +142,35 @@ export default function SchedulerApp({ page }: { page: Page }) {
 
   return <>
     <Navigation page={page} ready={ready} working={working} onExport={exportData} onRestore={() => file.current?.click()}
-      canLeave={() => !((working && !window.confirm("Cancel schedule generation and leave this page?")) || ((draft || editing) && !window.confirm("Discard unsaved edits?")))} />
+      canLeave={() => !((working && !window.confirm(t("cancelLeave"))) || ((draft || editing) && !window.confirm(t("discardEdits"))))} />
     <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => void importData(e.target.files?.[0])} />
     <Box as="main" ml={{ base: 0, md: "256px" }} px={{ base: "4", md: "10" }} py={{ base: "8", md: "12" }} maxW="1600px">
-    <Text color="accent.700" fontSize="xs" fontWeight="bold" letterSpacing="0.14em">LOCAL-FIRST STAFF PLANNING</Text>
+    <Text color="accent.700" fontSize="xs" fontWeight="bold" letterSpacing="0.14em">{t("taglineUpper")}</Text>
     <Heading as="h1" size="3xl" color="primary.900" mt="2">Smart Scheduler</Heading>
-    <Text color="secondary.700" mt="2" mb="6">Build a schedule that respects your team and coverage requirements.</Text>
-    <Box className="notice">Data stays in this browser on this device. Export backups regularly; clearing browser data deletes your schedules.</Box>
+    <Text color="secondary.700" mt="2" mb="6">{t("introduction")}</Text>
+    <Box className="notice">{t("privacy")}</Box>
     {feedback && <Box className="feedback" role="status"><strong>{feedback}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</Box>}
     <fieldset disabled={!ready || working} className="workspace">
       {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> :
-      <Box as="section"><Heading as="h2" size="lg">Schedule</Heading><Text>Full Monday–Sunday weeks are included. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</Text>
+      <Box as="section"><Heading as="h2" size="lg">{t("schedule")}</Heading><Text>{t("scheduleDescription")}</Text>
         {selected && <>
         <div className="month-navigation">
-          <Button className="secondary" aria-label="Previous month" disabled={selected <= "0100-01"} onClick={() => selectSchedule(adjacentMonth(selected, -1))}>‹</Button>
-          <Heading as="h3" size="md" aria-live="polite">{monthLabel(selected)}</Heading>
-          <Button className="secondary" aria-label="Next month" disabled={selected >= "9998-12"} onClick={() => selectSchedule(adjacentMonth(selected, 1))}>›</Button>
+          <Button className="secondary" aria-label={t("previousMonth")} disabled={selected <= "0100-01"} onClick={() => selectSchedule(adjacentMonth(selected, -1))}>‹</Button>
+          <Heading as="h3" size="md" aria-live="polite">{monthLabel(selected, locale)}</Heading>
+          <Button className="secondary" aria-label={t("nextMonth")} disabled={selected >= "9998-12"} onClick={() => selectSchedule(adjacentMonth(selected, 1))}>›</Button>
         </div>
-        <div className="actions schedule-actions"><Button onClick={generate} disabled={selected < currentMonth()}>{schedule ? "Regenerate schedule" : "Generate schedule"}</Button>
-          {selected < currentMonth() && <Text color="secondary.700">Past months cannot be generated.</Text>}
+        <div className="actions schedule-actions"><Button onClick={generate} disabled={selected < currentMonth()}>{schedule ? t("regenerate") : t("generate")}</Button>
+          {selected < currentMonth() && <Text color="secondary.700">{t("pastMonths")}</Text>}
         </div>
-        {!schedule && <Text>No schedule saved for this month.</Text>}
-        {schedule && <><div className="actions schedule-actions"><Button onClick={() => saveDraft(schedule)} disabled={!draft}>Save changes</Button><Button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage("Edits discarded."); }} disabled={!draft}>Discard changes</Button><Button className="text-button" onClick={() => { if (window.confirm(`Delete the saved schedule for ${schedule.month}?`) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setDraft(null); setDetails([]); setMessage("Schedule deleted."); } }}>Delete schedule</Button></div>
-          <Text>Saved schedules retain their original configuration. Make all changes before saving swaps together.</Text></>}
+        {!schedule && <Text>{t("noSchedule")}</Text>}
+        {schedule && <><div className="actions schedule-actions"><Button onClick={() => saveDraft(schedule)} disabled={!draft}>{t("saveChanges")}</Button><Button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage(t("editsDiscarded")); }} disabled={!draft}>{t("discardChanges")}</Button><Button className="text-button" onClick={() => { if (window.confirm(t("deleteScheduleConfirm", { month: schedule.month })) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setDraft(null); setDetails([]); setMessage(t("scheduleDeleted")); } }}>{t("deleteSchedule")}</Button></div>
+          <Text>{t("savedDescription")}</Text></>}
         <ScheduleCalendar month={selected} schedule={schedule} assignments={draft || schedule?.assignments || {}} onChange={(slotId, employeeId) => {
           if (schedule) setDraft({ ...(draft || schedule.assignments), [slotId]: employeeId });
         }} />
         </>}
       </Box>}
     </fieldset>
-    {working && <Button className="secondary" onClick={() => { worker.current?.terminate(); worker.current = null; setWorking(false); setMessage("Generation cancelled; no schedule was saved."); }}>Cancel generation</Button>}
+    {working && <Button className="secondary" onClick={() => { worker.current?.terminate(); worker.current = null; setWorking(false); setMessage(t("generationCancelled")); }}>{t("cancelGeneration")}</Button>}
   </Box></>;
 }

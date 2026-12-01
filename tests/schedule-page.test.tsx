@@ -160,6 +160,15 @@ test("language selector updates navigation and persists the selection across rel
   assert.ok(screen.getByRole("link", { name: "Schedule" }));
 });
 
+test("page content and calendar render in Greek", async () => {
+  dom.window.localStorage.setItem("smart-scheduler-locale", "el");
+  render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  assert.ok(await screen.findByRole("button", { name: "Δημιουργία προγράμματος" }));
+  assert.ok(screen.getByRole("region", { name: "Ημερολόγιο προγράμματος" }));
+  assert.ok(screen.getByText("Δευ"));
+  assert.ok(screen.getByText("Δεν υπάρχει αποθηκευμένο πρόγραμμα για αυτόν τον μήνα."));
+});
+
 test("shows structured solver shortfalls and errors", async context => {
   context.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 15, 12) });
   dom.window.localStorage.setItem("smart-scheduler-v1", JSON.stringify({ version: 1, config, schedules: [] }));
