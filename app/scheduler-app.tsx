@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Box, Button, Heading, Text } from "@chakra-ui/react";
 import { buildModel, configErrors, emptyConfig, monthDays, monthLabel, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
 import { parseStore } from "@/lib/storage";
+import { useI18n } from "@/lib/i18n";
+import { MessageError, type AppMessage } from "@/lib/i18n/messages";
 import { Management } from "./management";
 import { ScheduleCalendar } from "./schedule-calendar";
 import { Navigation } from "./navigation";
@@ -22,9 +24,11 @@ function adjacentMonth(month: string, offset: number) {
 export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule";
 
 export default function SchedulerApp({ page }: { page: Page }) {
+  const { t } = useI18n();
   const [store, setStore] = useState<Store>(fresh);
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState<string | AppMessage | null>(null);
   const [details, setDetails] = useState<string[]>([]);
   const [working, setWorking] = useState(false);
   const [selected, setSelected] = useState("");
@@ -43,7 +47,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
       if (saved) setStore(parseStore(saved));
       setReady(true);
     } catch (error) {
-      setMessage(`Could not load local data: ${error instanceof Error ? error.message : String(error)}. Restore a backup before making changes.`);
+      setLoadError(error instanceof MessageError ? error.detail : error instanceof Error ? error.message : String(error));
     }
     return () => worker.current?.terminate();
   }, []);
@@ -60,6 +64,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
       localStorage.setItem(KEY, JSON.stringify(next));
       setStore(next);
       setReady(true);
+      setLoadError(null);
       return true;
     } catch (error) {
       setMessage(`Could not save data on this device: ${error instanceof Error ? error.message : String(error)}`);
@@ -79,8 +84,8 @@ export default function SchedulerApp({ page }: { page: Page }) {
     }
     const errors = configErrors(store.config);
     const month = selected;
-    try { monthDays(month); } catch { errors.push("Choose a valid month."); }
-    if (errors.length) { setMessage("Fix the configuration before generating."); setDetails(errors); return; }
+    try { monthDays(month); } catch { errors.push({ key: "invalidMonth" }); }
+    if (errors.length) { setMessage("Fix the configuration before generating."); setDetails(errors.map(error => t(error.key, error.params))); return; }
     if (store.schedules.some(s => s.month === month) && !window.confirm(`Replace the saved schedule for ${month}?`)) return;
     if (draft && !window.confirm("Discard unsaved schedule edits?")) return;
     const config = structuredClone(store.config);
@@ -91,19 +96,19 @@ export default function SchedulerApp({ page }: { page: Page }) {
     worker.current = w;
     const finish = () => { w.terminate(); worker.current = null; setWorking(false); };
     w.onerror = event => { finish(); setMessage(`Could not start the solver: ${event.message}`); };
-    w.onmessage = ({ data }: MessageEvent<{ status: string; assignments?: Record<string, string>; message?: string; shortfalls?: string[] }>) => {
+    w.onmessage = ({ data }: MessageEvent<{ status: string; assignments?: Record<string, string>; message?: AppMessage; shortfalls?: { label: AppMessage; amount: number }[] }>) => {
       finish();
       if (data.status === "success" && data.assignments) {
         const schedule = { month, config, assignments: data.assignments };
         const problems = validateSchedule(schedule);
-        if (problems.length) { setMessage("The solver returned an invalid schedule; nothing was saved."); setDetails(problems); return; }
+        if (problems.length) { setMessage("The solver returned an invalid schedule; nothing was saved."); setDetails(problems.map(problem => t(problem.key, problem.params))); return; }
         if (save({ ...store, schedules: [...store.schedules.filter(s => s.month !== month), schedule].sort((a, b) => b.month.localeCompare(a.month)) })) {
           setSelected(month); setDraft(null); setMessage(`Schedule for ${month} generated and saved.`);
         }
       } else if (data.status === "infeasible") {
         setMessage("No valid schedule exists. One minimum combined relaxation of coverage and weekly shift counts is shown below; eligibility, one shift per day and rest remain enforced. Other combinations may also resolve the conflict.");
-        setDetails(data.shortfalls || []);
-      } else setMessage(data.message || "The solver returned an unexpected response.");
+        setDetails((data.shortfalls || []).map(({ label, amount }) => t("shortfall", { label: t(label.key, label.params), amount })));
+      } else setMessage(data.message ? t(data.message.key, data.message.params) : t("unexpectedSolver"));
     };
     w.postMessage({ model, relaxed });
   }
@@ -111,7 +116,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
     if (!draft) return;
     const updated = { ...schedule, assignments: draft };
     const problems = validateSchedule(updated);
-    if (problems.length) { setMessage("Changes were not saved. Fix these violations:"); setDetails(problems); return; }
+    if (problems.length) { setMessage("Changes were not saved. Fix these violations:"); setDetails(problems.map(problem => t(problem.key, problem.params))); return; }
     if (save({ ...store, schedules: store.schedules.map(s => s.month === schedule.month ? updated : s) })) { setDraft(null); setMessage("Schedule changes saved."); setDetails([]); }
   }
   function exportData() {
@@ -125,11 +130,15 @@ export default function SchedulerApp({ page }: { page: Page }) {
       if ((draft || editing) && !window.confirm("Discard unsaved edits?")) return;
       if (!window.confirm("Replace all current configuration and saved schedules with this backup?")) return;
       if (save(next)) { setDraft(null); setEditing(false); setRestoreVersion(v => v + 1); setMessage("Backup restored."); setDetails([]); }
-    } catch (error) { setMessage(`Backup not restored: ${error instanceof Error ? error.message : String(error)}`); setDetails([]); }
+    } catch (error) {
+      const detail = error instanceof MessageError ? t(error.detail.key, error.detail.params) : error instanceof Error ? error.message : String(error);
+      setMessage(t("restoreFailed", { error: detail })); setDetails([]);
+    }
     finally { if (file.current) file.current.value = ""; }
   }
   const c = store.config;
   const schedule = store.schedules.find(s => s.month === selected);
+  const feedback = message || (loadError === null ? "" : t("loadFailed", { error: typeof loadError === "string" ? loadError : t(loadError.key, loadError.params) }));
 
   return <>
     <Navigation page={page} ready={ready} working={working} onExport={exportData} onRestore={() => file.current?.click()}
@@ -140,7 +149,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
     <Heading as="h1" size="3xl" color="primary.900" mt="2">Smart Scheduler</Heading>
     <Text color="secondary.700" mt="2" mb="6">Build a schedule that respects your team and coverage requirements.</Text>
     <Box className="notice">Data stays in this browser on this device. Export backups regularly; clearing browser data deletes your schedules.</Box>
-    {message && <Box className="feedback" role="status"><strong>{message}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</Box>}
+    {feedback && <Box className="feedback" role="status"><strong>{feedback}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</Box>}
     <fieldset disabled={!ready || working} className="workspace">
       {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> :
       <Box as="section"><Heading as="h2" size="lg">Schedule</Heading><Text>Full Monday–Sunday weeks are included. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</Text>

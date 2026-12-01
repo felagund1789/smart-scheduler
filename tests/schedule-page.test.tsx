@@ -131,3 +131,45 @@ test("rejects generation if the selected month becomes past while the page is op
   assert.ok(screen.getByText("Schedules cannot be generated for past months."));
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem("smart-scheduler-v1")!).schedules, []);
 });
+
+test("shows structured schedule validation errors when saving invalid edits", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 15, 12) });
+  dom.window.localStorage.setItem("smart-scheduler-v1", JSON.stringify({ version: 1, config, schedules: [savedSchedule("2026-12")] }));
+  const user = userEvent.setup();
+  render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  await user.selectOptions(screen.getAllByRole("combobox")[0], "");
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  assert.ok(screen.getByText("Changes were not saved. Fix these violations:"));
+  assert.match(screen.getByRole("status").textContent!, /a shift is unassigned/);
+});
+
+test("shows structured solver shortfalls and errors", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 15, 12) });
+  dom.window.localStorage.setItem("smart-scheduler-v1", JSON.stringify({ version: 1, config, schedules: [] }));
+  class FakeWorker {
+    static instances: FakeWorker[] = [];
+    onmessage?: (event: { data: unknown }) => void;
+    constructor() { FakeWorker.instances.push(this); }
+    postMessage() {}
+    terminate() {}
+  }
+  const originalWorker = globalThis.Worker;
+  Object.defineProperty(globalThis, "Worker", { value: FakeWorker, configurable: true, writable: true });
+  try {
+    const user = userEvent.setup();
+    render(<Provider><SchedulerApp page="schedule" /></Provider>);
+    await user.click(screen.getByRole("button", { name: "Generate schedule" }));
+    await act(async () => FakeWorker.instances[0].onmessage?.({ data: {
+      status: "infeasible",
+      shortfalls: [{ label: { key: "uncovered", params: { date: "2026-12-01", position: "Desk", shift: "Morning" } }, amount: 1 }],
+    } }));
+    assert.ok(screen.getByText("2026-12-01: uncovered Desk / Morning: 1"));
+    await user.click(screen.getByRole("button", { name: "Generate schedule" }));
+    await act(async () => FakeWorker.instances[1].onmessage?.({ data: {
+      status: "error", message: { key: "solverStopped", params: { status: "Time limit" } },
+    } }));
+    assert.match(screen.getByRole("status").textContent!, /solver stopped with status: Time limit/);
+  } finally {
+    Object.defineProperty(globalThis, "Worker", { value: originalWorker, configurable: true, writable: true });
+  }
+});
