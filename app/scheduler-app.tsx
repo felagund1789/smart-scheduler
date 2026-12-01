@@ -1,16 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Box, Button, Heading, Input, Text } from "@chakra-ui/react";
+import { Box, Button, Heading, Text } from "@chakra-ui/react";
 import { buildModel, configErrors, emptyConfig, monthDays, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
 import { parseStore } from "@/lib/storage";
 import { Management } from "./management";
 import { ScheduleCalendar } from "./schedule-calendar";
 import { Navigation } from "./navigation";
-import { Select } from "./select";
 
 const KEY = "smart-scheduler-v1";
 const fresh = (): Store => ({ version: 1, config: emptyConfig(), schedules: [] });
+const currentMonth = () => {
+  const now = new Date();
+  return `${String(now.getFullYear()).padStart(4, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+};
+function adjacentMonth(month: string, offset: number) {
+  const [year, value] = month.split("-").map(Number);
+  const index = year * 12 + value - 1 + offset;
+  return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String(index % 12 + 1).padStart(2, "0")}`;
+}
+function monthLabel(month: string) {
+  const [year, value] = month.split("-").map(Number);
+  return `${new Date(Date.UTC(year, value - 1, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" })} ${year}`;
+}
 export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule";
 
 export default function SchedulerApp({ page }: { page: Page }) {
@@ -18,8 +30,6 @@ export default function SchedulerApp({ page }: { page: Page }) {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [details, setDetails] = useState<string[]>([]);
-  const [monthNumber, setMonthNumber] = useState("");
-  const [year, setYear] = useState("");
   const [working, setWorking] = useState(false);
   const [selected, setSelected] = useState("");
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
@@ -29,10 +39,11 @@ export default function SchedulerApp({ page }: { page: Page }) {
   const file = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    // Choose the month in the user's time zone after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelected(currentMonth());
     try {
       const saved = localStorage.getItem(KEY);
-      // Local storage is only available after the browser hydrates the page.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) setStore(parseStore(saved));
       setReady(true);
     } catch (error) {
@@ -65,8 +76,13 @@ export default function SchedulerApp({ page }: { page: Page }) {
     setSelected(value); setDraft(null); setDetails([]); setMessage("");
   }
   function generate() {
+    if (selected < currentMonth()) {
+      setMessage("Schedules cannot be generated for past months.");
+      setDetails([]);
+      return;
+    }
     const errors = configErrors(store.config);
-    const month = `${year}-${monthNumber}`;
+    const month = selected;
     try { monthDays(month); } catch { errors.push("Choose a valid month."); }
     if (errors.length) { setMessage("Fix the configuration before generating."); setDetails(errors); return; }
     if (store.schedules.some(s => s.month === month) && !window.confirm(`Replace the saved schedule for ${month}?`)) return;
@@ -112,7 +128,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
       const next = parseStore(await f.text());
       if ((draft || editing) && !window.confirm("Discard unsaved edits?")) return;
       if (!window.confirm("Replace all current configuration and saved schedules with this backup?")) return;
-      if (save(next)) { setSelected(""); setDraft(null); setEditing(false); setRestoreVersion(v => v + 1); setMessage("Backup restored."); setDetails([]); }
+      if (save(next)) { setDraft(null); setEditing(false); setRestoreVersion(v => v + 1); setMessage("Backup restored."); setDetails([]); }
     } catch (error) { setMessage(`Backup not restored: ${error instanceof Error ? error.message : String(error)}`); setDetails([]); }
     finally { if (file.current) file.current.value = ""; }
   }
@@ -130,15 +146,25 @@ export default function SchedulerApp({ page }: { page: Page }) {
     <Box className="notice">Data stays in this browser on this device. Export backups regularly; clearing browser data deletes your schedules.</Box>
     {message && <Box className="feedback" role="status"><strong>{message}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</Box>}
     <fieldset disabled={!ready || working} className="workspace">
-      {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> : <>
-      <Box as="section"><Heading as="h2" size="lg">Generate a schedule</Heading><Text>Full Monday–Sunday weeks are included, even when they extend into another month. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</Text>
-        <div className="add"><label htmlFor="month">Month</label><Select id="month" value={monthNumber} onChange={e => setMonthNumber(e.target.value)}><option value="">Select a month</option>{["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>)}</Select><label htmlFor="year">Year</label><Input id="year" type="text" inputMode="numeric" placeholder="YYYY" maxLength={4} value={year} onChange={e => setYear(e.target.value)} /><Button onClick={generate}>Generate schedule</Button></div>
-      </Box>
-      <Box as="section"><Heading as="h2" size="lg">Schedule history</Heading><Text>Saved schedules retain the configuration used to create them. To swap shifts, make all changes first, then save them together.</Text>
-        <label htmlFor="history">Saved month</label>{" "}<Select id="history" value={selected} onChange={e => selectSchedule(e.target.value)}><option value="">Select a schedule</option>{store.schedules.map(s => <option key={s.month} value={s.month}>{s.month}</option>)}</Select>
-        {schedule && <><div className="actions schedule-actions"><Button onClick={() => saveDraft(schedule)} disabled={!draft}>Save changes</Button><Button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage("Edits discarded."); }} disabled={!draft}>Discard changes</Button><Button className="text-button" onClick={() => { if (window.confirm(`Delete the saved schedule for ${schedule.month}?`) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setSelected(""); setDraft(null); setMessage("Schedule deleted."); } }}>Delete schedule</Button></div>
-          <ScheduleCalendar schedule={schedule} assignments={draft || schedule.assignments} onChange={(slotId, employeeId) => setDraft({ ...(draft || schedule.assignments), [slotId]: employeeId })} /></>}
-      </Box></>}
+      {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> :
+      <Box as="section"><Heading as="h2" size="lg">Schedule</Heading><Text>Full Monday–Sunday weeks are included. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</Text>
+        {selected && <>
+        <div className="month-navigation">
+          <Button className="secondary" aria-label="Previous month" disabled={selected <= "0100-01"} onClick={() => selectSchedule(adjacentMonth(selected, -1))}>‹</Button>
+          <Heading as="h3" size="md" aria-live="polite">{monthLabel(selected)}</Heading>
+          <Button className="secondary" aria-label="Next month" disabled={selected >= "9998-12"} onClick={() => selectSchedule(adjacentMonth(selected, 1))}>›</Button>
+        </div>
+        <div className="actions schedule-actions"><Button onClick={generate} disabled={selected < currentMonth()}>{schedule ? "Regenerate schedule" : "Generate schedule"}</Button>
+          {selected < currentMonth() && <Text color="secondary.700">Past months cannot be generated.</Text>}
+        </div>
+        {!schedule && <Text>No schedule saved for this month.</Text>}
+        {schedule && <><div className="actions schedule-actions"><Button onClick={() => saveDraft(schedule)} disabled={!draft}>Save changes</Button><Button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage("Edits discarded."); }} disabled={!draft}>Discard changes</Button><Button className="text-button" onClick={() => { if (window.confirm(`Delete the saved schedule for ${schedule.month}?`) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setDraft(null); setDetails([]); setMessage("Schedule deleted."); } }}>Delete schedule</Button></div>
+          <Text>Saved schedules retain their original configuration. Make all changes before saving swaps together.</Text></>}
+        <ScheduleCalendar month={selected} schedule={schedule} assignments={draft || schedule?.assignments || {}} onChange={(slotId, employeeId) => {
+          if (schedule) setDraft({ ...(draft || schedule.assignments), [slotId]: employeeId });
+        }} />
+        </>}
+      </Box>}
     </fieldset>
     {working && <Button className="secondary" onClick={() => { worker.current?.terminate(); worker.current = null; setWorking(false); setMessage("Generation cancelled; no schedule was saved."); }}>Cancel generation</Button>}
   </Box></>;

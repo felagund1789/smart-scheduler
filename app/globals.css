@@ -35,6 +35,8 @@ button.icon-button.delete { color: #985046; }
 .check-group label { white-space: nowrap; }
 .check-group em { color: var(--chakra-colors-secondary-500); }
 .schedule-actions { margin: 18px 0; }
+.month-navigation { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.month-navigation h3 { min-width: 150px; text-align: center; }
 .calendar-wrap { overflow-x: auto; }
 .calendar { table-layout: fixed; border: 1px solid var(--chakra-colors-secondary-100); }
 .calendar caption { text-align: left; font-weight: 600; padding: 0 0 12px; }
