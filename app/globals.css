@@ -7,9 +7,12 @@ main { min-width: 0; }
 .workspace { border: 0; padding: 0; margin: 0; min-width: 0; }
 section:not([role=dialog]) { background: white; border: 1px solid var(--chakra-colors-secondary-100); border-radius: 12px; padding: 24px; margin: 20px 0; box-shadow: 0 3px 14px #1c3e3a08; }
 section > p { margin: 8px 0 18px; color: var(--chakra-colors-secondary-700); font-size: .93rem; }
-.workspace button:not(.secondary):not(.icon-button):not(.text-button) { background: var(--chakra-colors-primary-600); color: white; }
-.workspace button:not(.secondary):not(.icon-button):not(.text-button):hover { background: var(--chakra-colors-primary-700); }
+.workspace button:not(.secondary):not(.icon-button):not(.text-button):not(.tag) { background: var(--chakra-colors-primary-600); color: white; }
+.workspace button:not(.secondary):not(.icon-button):not(.text-button):not(.tag):hover { background: var(--chakra-colors-primary-700); }
 button.secondary { background: white; color: var(--chakra-colors-primary-700); border: 1px solid var(--chakra-colors-secondary-200); }
+button.tag { background: var(--chakra-colors-accent-50); color: var(--chakra-colors-accent-700); border: 1px solid var(--chakra-colors-accent-500); }
+button.tag:hover { background: var(--chakra-colors-accent-100); }
+button.tag[aria-pressed=true] { background: var(--chakra-colors-accent-600); color: white; }
 button.text-button { background: transparent; color: #985046; }
 button.icon-button { padding: 6px; min-width: 32px; height: 32px; color: var(--chakra-colors-primary-700); background: transparent; vertical-align: middle; }
 button.icon-button:hover { background: var(--chakra-colors-accent-50); }
@@ -30,7 +33,6 @@ button.icon-button.delete { color: #985046; }
 .check-group > span { min-width: 190px; color: var(--chakra-colors-secondary-700); }
 .check-group > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .check-group label { white-space: nowrap; }
-.check-group input { accent-color: var(--chakra-colors-accent-600); }
 .check-group em { color: var(--chakra-colors-secondary-500); }
 .schedule-actions { margin: 18px 0; }
 .calendar-wrap { overflow-x: auto; }

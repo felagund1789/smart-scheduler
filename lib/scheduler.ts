@@ -127,3 +127,14 @@ export function buildModel(c: Config, month: string, relaxed: boolean): Model {
   const objective = relaxed ? expression(generals) : "dummy";
   return { lp: `Minimize\n obj: ${objective}\nSubject To\n${rows.join("\n")}\nBounds\n dummy = 0\n${generals.map(n => ` ${n} >= 0`).join("\n")}\n${binary.length ? `Binary\n ${binary.join(" ")}\n` : ""}${generals.length ? `General\n ${generals.join(" ")}\n` : ""}End\n`, slots, variables, shortfalls };
 }
+
+export const toggle = <T,>(values: T[], value: T) => values.includes(value) ? values.filter(v => v !== value) : [...values, value];
+// Names are limited to 100 characters, so the original is truncated to make room for the suffix.
+export function copyName(name: string, existing: string[]): string {
+  const taken = new Set(existing);
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? " (copy)" : ` (copy ${n})`;
+    const candidate = name.slice(0, 100 - suffix.length) + suffix;
+    if (!taken.has(candidate)) return candidate;
+  }
+}

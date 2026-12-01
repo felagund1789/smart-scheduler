@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import loadHighs from "highs";
-import { buildModel, makeSlots, monthDays, validateSchedule, type Config, type Schedule } from "../lib/scheduler";
+import { buildModel, copyName, makeSlots, monthDays, toggle, validateSchedule, type Config, type Schedule } from "../lib/scheduler";
 import { parseStore } from "../lib/storage";
 
 const config: Config = {
@@ -70,4 +70,23 @@ test("restore rejects malformed or invalid saved schedules", () => {
   assert.throws(() => parseStore('{"version":1,"config":{},"schedules":[]}'));
   const bad = { version: 1, config, schedules: [{ month: "2026-09", config, assignments: {} }] };
   assert.throws(() => parseStore(JSON.stringify(bad)), /Invalid saved schedule/);
+});
+
+test("copy names are distinct, suffixed and within 100 characters", () => {
+  assert.equal(copyName("Alex", ["Alex"]), "Alex (copy)");
+  assert.equal(copyName("Alex", ["Alex", "Alex (copy)"]), "Alex (copy 2)");
+  const long = "x".repeat(100);
+  const first = copyName(long, [long]);
+  assert.equal(first.length, 100);
+  assert.notEqual(first, long);
+  const second = copyName(long, [long, first]);
+  assert.equal(second.length, 100);
+  assert.ok(![long, first].includes(second));
+});
+
+test("toggle adds missing values and removes present ones without mutating", () => {
+  const values = ["a"];
+  assert.deepEqual(toggle(values, "b"), ["a", "b"]);
+  assert.deepEqual(toggle(values, "a"), []);
+  assert.deepEqual(values, ["a"]);
 });
