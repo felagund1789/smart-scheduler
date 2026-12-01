@@ -2,6 +2,27 @@
 
 A browser-only staff scheduler built with Next.js and the HiGHS mixed-integer solver (WebAssembly). No account or server-side database is needed.
 
+## Interface
+
+The desktop layout uses a left sidebar for management pages, schedule history, and backup actions. On smaller screens the menu opens as a full-screen drawer. Forms and tables adapt to the available space; the schedule calendar scrolls horizontally when needed.
+
+The Chakra UI theme in `app/provider.tsx` uses deep blue for primary navigation and actions, slate for backgrounds and text, and teal for accents and notices.
+
+**Desktop schedule**
+
+![Desktop schedule page with sidebar navigation](docs/screenshots/desktop.png)
+
+**Mobile navigation**
+
+<img src="docs/screenshots/mobile-navigation.png" alt="Full-screen mobile navigation menu" width="390">
+
+## Technical design
+
+- **Frontend:** Next.js App Router, React, TypeScript, Chakra UI, and Emotion. The site is statically exported; interactive screens run in the browser.
+- **Scheduling:** `lib/scheduler.ts` builds the mixed-integer model and validates schedules. `public/solver-worker.js` runs HiGHS WebAssembly in a Web Worker, keeping the solver off the UI thread. If the model is infeasible, the worker solves a relaxed model to report one minimum shortfall.
+- **Persistence:** `app/scheduler-app.tsx` stores the versioned configuration and schedule snapshots in browser local storage. `lib/storage.ts` uses Zod and scheduling checks to validate stored data and JSON backups before loading them.
+- **UI:** Route pages in `app/` render the scheduler shell; `app/navigation.tsx`, `app/management.tsx`, and `app/schedule-calendar.tsx` implement navigation, configuration forms, and the calendar. Theme tokens are defined in `app/provider.tsx`, with additional layout styles in `app/globals.css`.
+
 ## Run and deploy
 
 Use Node.js 20.9 or newer:
