@@ -49,7 +49,13 @@ test("calendar browses empty and saved months, including year boundaries and uns
 
   assert.ok(screen.getByRole("heading", { name: "December 2026" }));
   assert.ok(screen.getByText("No schedule saved for this month."));
-  assert.ok(screen.getByText("2026-12-01"));
+  assert.equal(document.querySelector('time[datetime="2026-12-01"]')?.textContent, "1");
+  assert.equal(document.querySelector('time[datetime="2026-12-10"]')?.textContent, "10");
+  assert.equal(document.querySelector('time[datetime="2026-12-01"]')?.getAttribute("aria-label"), "2026-12-01");
+  assert.ok(screen.getByText("Schedule for December 2026 (including adjacent days in full weeks)"));
+  assert.ok(document.querySelector('time[datetime="2026-11-30"]')?.closest("td")?.classList.contains("outside-month"));
+  assert.ok(!document.querySelector('time[datetime="2026-12-05"]')?.closest("td")?.classList.contains("outside-month"));
+  assert.equal(document.querySelectorAll(".calendar .weekend").length, 0);
   assert.equal(screen.queryAllByRole("combobox").length, 0);
   assert.equal((screen.getByRole("button", { name: "Generate schedule" }) as HTMLButtonElement).disabled, false);
 

@@ -43,7 +43,7 @@ button.icon-button.delete { color: #985046; }
 .calendar th, .calendar td { border: 1px solid var(--chakra-colors-secondary-100); padding: 8px; }
 .calendar th { position: static; }
 .calendar td { vertical-align: top; }
-.calendar .weekend { background: var(--chakra-colors-accent-50); }
+.calendar .outside-month { background: var(--chakra-colors-secondary-100); }
 .calendar-date { display: block; font-weight: 600; margin-bottom: 8px; }
 .calendar .outside-month .calendar-date { color: var(--chakra-colors-secondary-500); }
 .calendar-positions { display: flex; align-items: stretch; }

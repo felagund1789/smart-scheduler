@@ -8,7 +8,7 @@ The desktop layout uses a left sidebar for management pages, schedule history, a
 
 The Chakra UI theme in `app/provider.tsx` uses deep blue for primary navigation and actions, slate for backgrounds and text, and teal for accents and notices.
 
-**Desktop schedule**
+**Desktop schedule** (before the latest calendar styling)
 
 ![Desktop schedule page with sidebar navigation](docs/screenshots/desktop.png)
 
@@ -46,7 +46,7 @@ Shift times use a fixed 24-hour wall clock; daylight-saving transitions are not 
 
 If there is no feasible solution, the app minimizes the sum of uncovered shifts and deviations from five weekly shifts, while retaining eligibility, daily and rest constraints. The result is one possible minimum combined relaxation, not necessarily the only explanation or a unique set of conflicting rules. A solver timeout is reported separately and does not prove infeasibility.
 
-Saved schedules are displayed as Monday-first calendars, including the adjacent days in full weeks. Weekend days are shaded; each day groups its shift selectors into position columns. Scroll horizontally when needed to see the full calendar.
+Saved schedules are displayed as Monday-first calendars, including the shaded adjacent days in full weeks. Each day groups its shift selectors into position columns. Scroll horizontally when needed to see the full calendar.
 
 Saved schedules are independent snapshots. **Overlapping weeks in different months are not synchronized, and shifts outside a generated range are not checked.** Review neighboring schedules together before using them operationally. Configuration changes do not alter previously saved schedules. Edits are staged so swaps can be made together; saving is blocked until every rule is satisfied again.
 

@@ -8,6 +8,11 @@ export type Store = { version: 1; config: Config; schedules: Schedule[] };
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const emptyConfig = (): Config => ({ employees: [], qualifications: [], shifts: [], positions: [] });
 
+export function monthLabel(month: string) {
+  const [year, value] = month.split("-").map(Number);
+  return `${new Date(Date.UTC(year, value - 1, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" })} ${year}`;
+}
+
 function dateString(date: Date) { return date.toISOString().slice(0, 10); }
 function addDays(date: Date, count: number) { return new Date(date.getTime() + count * 86400000); }
 export function monthDays(month: string): string[] {

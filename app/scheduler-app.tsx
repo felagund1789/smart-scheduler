@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Heading, Text } from "@chakra-ui/react";
-import { buildModel, configErrors, emptyConfig, monthDays, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
+import { buildModel, configErrors, emptyConfig, monthDays, monthLabel, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
 import { parseStore } from "@/lib/storage";
 import { Management } from "./management";
 import { ScheduleCalendar } from "./schedule-calendar";
@@ -18,10 +18,6 @@ function adjacentMonth(month: string, offset: number) {
   const [year, value] = month.split("-").map(Number);
   const index = year * 12 + value - 1 + offset;
   return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String(index % 12 + 1).padStart(2, "0")}`;
-}
-function monthLabel(month: string) {
-  const [year, value] = month.split("-").map(Number);
-  return `${new Date(Date.UTC(year, value - 1, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" })} ${year}`;
 }
 export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule";
 

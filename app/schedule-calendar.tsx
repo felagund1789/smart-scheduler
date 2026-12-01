@@ -1,5 +1,5 @@
 import { Table } from "@chakra-ui/react";
-import { DAYS, makeSlots, monthDays, type Schedule } from "@/lib/scheduler";
+import { DAYS, makeSlots, monthDays, monthLabel, type Schedule } from "@/lib/scheduler";
 import { Select } from "./select";
 
 export function ScheduleCalendar({ month, schedule, assignments, onChange }: {
@@ -21,11 +21,11 @@ export function ScheduleCalendar({ month, schedule, assignments, onChange }: {
 
   return <div className="calendar-wrap" role="region" aria-label="Schedule calendar" tabIndex={0}>
     <Table.Root native className="calendar" style={{ minWidth: `${7 * (schedule ? Math.max(160, maxPositions * 140) : 120)}px` }}>
-      <caption>Schedule for {month} (including adjacent days in full weeks)</caption>
-      <thead><tr>{DAYS.map((day, index) => <th scope="col" className={index >= 5 ? "weekend" : undefined} key={day}>{day}</th>)}</tr></thead>
+      <caption>Schedule for {monthLabel(month)} (including adjacent days in full weeks)</caption>
+      <thead><tr>{DAYS.map(day => <th scope="col" key={day}>{day}</th>)}</tr></thead>
       <tbody>{Array.from({ length: days.length / 7 }, (_, week) => <tr key={days[week * 7].date}>
-        {days.slice(week * 7, week * 7 + 7).map((day, weekday) => <td key={day.date} className={`${weekday >= 5 ? "weekend" : ""} ${!day.date.startsWith(`${month}-`) ? "outside-month" : ""}`}>
-          <time dateTime={day.date} className="calendar-date">{day.date}</time>
+        {days.slice(week * 7, week * 7 + 7).map(day => <td key={day.date} className={!day.date.startsWith(`${month}-`) ? "outside-month" : undefined}>
+          <time dateTime={day.date} aria-label={day.date} className="calendar-date">{Number(day.date.slice(-2))}</time>
           {day.positions.length ? <div className="calendar-positions">{day.positions.map(({ position, slots }) => <div className="calendar-position" key={position.id}>
             <strong>{position.name}</strong>
             {slots.map(slot => {
