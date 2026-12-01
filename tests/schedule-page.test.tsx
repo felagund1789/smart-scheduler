@@ -22,13 +22,14 @@ function savedSchedule(month: string): Schedule {
 let render: typeof import("@testing-library/react").render;
 let cleanup: typeof import("@testing-library/react").cleanup;
 let screen: typeof import("@testing-library/react").screen;
+let within: typeof import("@testing-library/react").within;
 let act: typeof import("@testing-library/react").act;
 let userEvent: typeof import("@testing-library/user-event").default;
 let SchedulerApp: typeof import("../app/scheduler-app").default;
 let Provider: typeof import("../app/provider").Provider;
 
 before(async () => {
-  ({ render, cleanup, screen, act } = await import("@testing-library/react"));
+  ({ render, cleanup, screen, within, act } = await import("@testing-library/react"));
   userEvent = (await import("@testing-library/user-event")).default;
   ({ default: SchedulerApp } = await import("../app/scheduler-app"));
   ({ Provider } = await import("../app/provider"));
@@ -56,15 +57,15 @@ test("calendar browses empty and saved months, including year boundaries and uns
   assert.ok(document.querySelector('time[datetime="2026-11-30"]')?.closest("td")?.classList.contains("outside-month"));
   assert.ok(!document.querySelector('time[datetime="2026-12-05"]')?.closest("td")?.classList.contains("outside-month"));
   assert.equal(document.querySelectorAll(".calendar .weekend").length, 0);
-  assert.equal(screen.queryAllByRole("combobox").length, 0);
+  assert.equal(within(screen.getByRole("region", { name: "Schedule calendar" })).queryAllByRole("combobox").length, 0);
   assert.equal((screen.getByRole("button", { name: "Generate schedule" }) as HTMLButtonElement).disabled, false);
 
   await user.click(screen.getByRole("button", { name: "Previous month" }));
   assert.ok(screen.getByRole("heading", { name: "November 2026" }));
   assert.equal((screen.getByRole("button", { name: "Regenerate schedule" }) as HTMLButtonElement).disabled, true);
-  assert.ok(screen.getAllByRole("combobox").length > 0);
+  assert.ok(within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox").length > 0);
 
-  const assignment = screen.getAllByRole("combobox")[0];
+  const assignment = within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox")[0];
   await user.selectOptions(assignment, "");
   await user.click(screen.getByRole("button", { name: "Next month" }));
   assert.ok(screen.getByRole("heading", { name: "November 2026" }));
@@ -75,7 +76,7 @@ test("calendar browses empty and saved months, including year boundaries and uns
   await user.click(screen.getByRole("button", { name: "Next month" }));
   assert.ok(screen.getByRole("heading", { name: "January 2027" }));
   assert.equal((screen.getByRole("button", { name: "Regenerate schedule" }) as HTMLButtonElement).disabled, false);
-  assert.ok(screen.getAllByRole("combobox").length > 0);
+  assert.ok(within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox").length > 0);
 });
 
 test("deleting a saved schedule leaves its month visible as an empty calendar", async context => {
@@ -87,7 +88,7 @@ test("deleting a saved schedule leaves its month visible as an empty calendar", 
   await user.click(screen.getByRole("button", { name: "Delete schedule" }));
   assert.ok(screen.getByRole("heading", { name: "December 2026" }));
   assert.ok(screen.getByText("No schedule saved for this month."));
-  assert.equal(screen.queryAllByRole("combobox").length, 0);
+  assert.equal(within(screen.getByRole("region", { name: "Schedule calendar" })).queryAllByRole("combobox").length, 0);
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem("smart-scheduler-v1")!).schedules, []);
 });
 
@@ -114,7 +115,7 @@ test("generates and displays the selected future month", async context => {
     assert.ok(worker?.onmessage);
     await act(async () => worker?.onmessage?.({ data: { status: "success", assignments: savedSchedule("2027-01").assignments } }));
     assert.ok(screen.getByRole("heading", { name: "January 2027" }));
-    assert.ok(screen.getAllByRole("combobox").length > 0);
+    assert.ok(within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox").length > 0);
     assert.equal(JSON.parse(dom.window.localStorage.getItem("smart-scheduler-v1")!).schedules[0].month, "2027-01");
   } finally {
     Object.defineProperty(globalThis, "Worker", { value: originalWorker, configurable: true, writable: true });
@@ -137,10 +138,26 @@ test("shows structured schedule validation errors when saving invalid edits", as
   dom.window.localStorage.setItem("smart-scheduler-v1", JSON.stringify({ version: 1, config, schedules: [savedSchedule("2026-12")] }));
   const user = userEvent.setup();
   render(<Provider><SchedulerApp page="schedule" /></Provider>);
-  await user.selectOptions(screen.getAllByRole("combobox")[0], "");
+  await user.selectOptions(within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox")[0], "");
   await user.click(screen.getByRole("button", { name: "Save changes" }));
   assert.ok(screen.getByText("Changes were not saved. Fix these violations:"));
   assert.match(screen.getByRole("status").textContent!, /a shift is unassigned/);
+});
+
+test("language selector updates navigation and persists the selection across reloads", async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "el");
+  assert.equal(document.documentElement.lang, "el");
+  assert.equal(dom.window.localStorage.getItem("smart-scheduler-locale"), "el");
+  assert.ok(screen.getByRole("link", { name: "Πρόγραμμα" }));
+  unmount();
+  render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  assert.equal((screen.getByRole("combobox", { name: "Γλώσσα" }) as HTMLSelectElement).value, "el");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Γλώσσα" }), "en");
+  assert.equal(document.documentElement.lang, "en");
+  assert.equal(dom.window.localStorage.getItem("smart-scheduler-locale"), "en");
+  assert.ok(screen.getByRole("link", { name: "Schedule" }));
 });
 
 test("shows structured solver shortfalls and errors", async context => {
