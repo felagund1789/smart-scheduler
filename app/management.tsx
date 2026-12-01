@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { DAYS, type Config, type Position } from "@/lib/scheduler";
+import { Box, Button, Heading, Input, Table } from "@chakra-ui/react";
+import { Select } from "./select";
+import { DAYS, copyName, toggle, type Config, type Position } from "@/lib/scheduler";
 import type { Page } from "./scheduler-app";
 
 type ManagementPage = Exclude<Page, "schedule">;
@@ -14,7 +16,6 @@ type Draft = {
   shifts: Position["shifts"];
 };
 const emptyDraft = (): Draft => ({ originalId: null, name: "", start: "06:00", qualifications: [], unavailableShifts: [], shifts: [] });
-const toggle = <T,>(values: T[], value: T) => values.includes(value) ? values.filter(v => v !== value) : [...values, value];
 const labels: Record<ManagementPage, string> = { qualifications: "Qualifications", shifts: "Shift types", employees: "Employees", positions: "Positions" };
 const singular: Record<ManagementPage, string> = { qualifications: "qualification", shifts: "shift", employees: "employee", positions: "position" };
 
@@ -80,45 +81,55 @@ export function Management({ page, config: c, onSave, onEditingChange }: {
 
   const rows = page === "qualifications" ? c.qualifications.map(name => ({ id: name, name })) : c[page];
   const qualificationItems = c.qualifications.map(q => ({ id: q, name: q }));
-  return <section>
-    <h2>{labels[page]}</h2>
+  return <Box as="section">
+    <Heading as="h2" size="lg">{labels[page]}</Heading>
     {page === "shifts" && <p>All shifts last 8 hours. Start times determine whether consecutive shifts touch or overlap.</p>}
     {page === "employees" && <p>Each employee works exactly five 8-hour shifts per Monday–Sunday week, at most one per day.</p>}
     {page === "positions" && <p>Each selected shift requires one employee. An employee needs any one of the selected qualifications; leave them empty for any employee.</p>}
-    <div className="management-actions"><button type="button" onClick={() => openForm(emptyDraft())}>Add new</button></div>
+    <div className="management-actions"><Button type="button" onClick={() => openForm(emptyDraft())}>Add new</Button></div>
     {draft && <form className="item management-form" onSubmit={saveForm}>
-      <h3>{draft.originalId === null ? "Add" : "Edit"} {singular[page]}</h3>
+      <Heading as="h3" size="md">{draft.originalId === null ? "Add" : "Edit"} {singular[page]}</Heading>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="form-fields"><label htmlFor="item-name">Name</label><input id="item-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={100} required />
-        {page === "shifts" && <><label htmlFor="shift-start">Start</label><input id="shift-start" type="time" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} required /></>}
+      <div className="form-fields"><label htmlFor="item-name">Name</label><Input id="item-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={100} required />
+        {page === "shifts" && <><label htmlFor="shift-start">Start</label><Input id="shift-start" type="time" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} required /></>}
       </div>
-      {(page === "employees" || page === "positions") && <CheckGroup label={page === "employees" ? "Qualifications" : "Eligible qualifications (any)"} items={qualificationItems} selected={draft.qualifications} onToggle={id => setDraft({ ...draft, qualifications: toggle(draft.qualifications, id) })} />}
-      {page === "employees" && <CheckGroup label="Cannot work these shifts" items={c.shifts} selected={draft.unavailableShifts} onToggle={id => setDraft({ ...draft, unavailableShifts: toggle(draft.unavailableShifts, id) })} />}
-      {page === "positions" && c.shifts.map(shift => <CheckGroup key={shift.id} label={`${shift.name} · ${shift.start}`} items={DAYS.map((name, i) => ({ id: String(i), name }))} selected={(draft.shifts.find(s => s.shiftId === shift.id)?.days || []).map(String)} onToggle={id => {
-        const days = toggle(draft.shifts.find(s => s.shiftId === shift.id)?.days || [], Number(id));
-        setDraft({ ...draft, shifts: [...draft.shifts.filter(s => s.shiftId !== shift.id), ...(days.length ? [{ shiftId: shift.id, days }] : [])] });
-      }} />)}
-      <div className="actions form-actions"><button type="submit">Save</button><button type="button" className="secondary" onClick={() => showForm(null)}>Cancel</button></div>
+      {(page === "employees" || page === "positions") && <TagPicker label={page === "employees" ? "Qualifications" : "Eligible qualifications (any)"} noun="qualification" items={qualificationItems} selected={draft.qualifications} onToggle={id => setDraft({ ...draft, qualifications: toggle(draft.qualifications, id) })} />}
+      {page === "employees" && <TagPicker label="Cannot work these shifts" noun="shift" items={c.shifts} selected={draft.unavailableShifts} onToggle={id => setDraft({ ...draft, unavailableShifts: toggle(draft.unavailableShifts, id) })} />}
+      {page === "positions" && c.shifts.map(shift => <div className="check-group" key={shift.id} role="group" aria-label={`${shift.name} days`}><span>{`${shift.name} · ${shift.start}`}</span><div>{DAYS.map((name, day) => {
+        const days = draft.shifts.find(s => s.shiftId === shift.id)?.days || [];
+        const on = days.includes(day);
+        return <Button key={name} type="button" size="sm" className={on ? "tag" : "secondary"} aria-pressed={on} onClick={() => {
+          const next = toggle(days, day);
+          setDraft({ ...draft, shifts: [...draft.shifts.filter(s => s.shiftId !== shift.id), ...(next.length ? [{ shiftId: shift.id, days: next }] : [])] });
+        }}>{name}</Button>;
+      })}</div></div>)}
+      <div className="actions form-actions"><Button type="submit">Save</Button><Button type="button" className="secondary" onClick={() => showForm(null)}>Cancel</Button></div>
     </form>}
-    <div className="table-wrap"><table><thead><tr><th scope="col">Name</th>{page === "shifts" && <th scope="col">Start</th>}{page === "employees" && <><th scope="col">Qualifications</th><th scope="col">Unavailable shifts</th></>}{page === "positions" && <><th scope="col">Qualifications</th><th scope="col">Coverage</th></>}<th scope="col">Actions</th></tr></thead>
+    <div className="table-wrap"><Table.Root native><thead><tr><th scope="col">Name</th>{page === "shifts" && <th scope="col">Start</th>}{page === "employees" && <><th scope="col">Qualifications</th><th scope="col">Unavailable shifts</th></>}{page === "positions" && <><th scope="col">Qualifications</th><th scope="col">Coverage</th></>}<th scope="col">Actions</th></tr></thead>
       <tbody>{rows.length === 0 ? <tr><td colSpan={page === "qualifications" ? 2 : page === "shifts" ? 3 : 4}>No {labels[page].toLowerCase()} added yet.</td></tr> : rows.map(row => {
         const shift = page === "shifts" ? c.shifts.find(s => s.id === row.id) : undefined;
         const employee = page === "employees" ? c.employees.find(e => e.id === row.id) : undefined;
         const position = page === "positions" ? c.positions.find(p => p.id === row.id) : undefined;
+        const rowDraft: Draft = { ...emptyDraft(), originalId: row.id, name: row.name, start: shift?.start || "06:00", qualifications: [...(employee?.qualifications || position?.qualifications || [])], unavailableShifts: [...(employee?.unavailableShifts || [])], shifts: position?.shifts.map(s => ({ ...s, days: [...s.days] })) || [] };
         return <tr key={row.id}><td>{row.name}</td>
           {page === "shifts" && <td>{shift?.start}</td>}
           {page === "employees" && <><td>{employee?.qualifications.join(", ") || "None"}</td><td>{employee?.unavailableShifts.map(id => c.shifts.find(s => s.id === id)?.name).join(", ") || "None"}</td></>}
           {page === "positions" && <><td>{position?.qualifications.join(", ") || "Any"}</td><td>{position?.shifts.map(rule => `${c.shifts.find(s => s.id === rule.shiftId)?.name}: ${rule.days.map(day => DAYS[day]).join(", ")}`).join("; ") || "None"}</td></>}
-          <td className="row-actions"><button type="button" className="icon-button" aria-label={`Edit ${singular[page]} ${row.name}`} title="Edit" onClick={() => openForm({ ...emptyDraft(), originalId: row.id, name: row.name, start: shift?.start || "06:00", qualifications: [...(employee?.qualifications || position?.qualifications || [])], unavailableShifts: [...(employee?.unavailableShifts || [])], shifts: position?.shifts.map(s => ({ ...s, days: [...s.days] })) || [] })}><Icon kind="edit" /></button>
-            <button type="button" className="icon-button delete" aria-label={`Delete ${singular[page]} ${row.name}`} title="Delete" onClick={() => remove(row.id, row.name)}><Icon kind="delete" /></button></td></tr>;
-      })}</tbody></table></div>
-  </section>;
+          <td className="row-actions"><Button type="button" className="icon-button" aria-label={`Edit ${singular[page]} ${row.name}`} title="Edit" onClick={() => openForm(rowDraft)}><Icon kind="edit" /></Button>
+            {(page === "employees" || page === "positions") && <Button type="button" className="icon-button" aria-label={`Copy ${singular[page]} ${row.name}`} title="Copy" onClick={() => openForm({ ...rowDraft, originalId: null, name: copyName(row.name, rows.map(r => r.name)) })}><Icon kind="copy" /></Button>}
+            <Button type="button" className="icon-button delete" aria-label={`Delete ${singular[page]} ${row.name}`} title="Delete" onClick={() => remove(row.id, row.name)}><Icon kind="delete" /></Button></td></tr>;
+      })}</tbody></Table.Root></div>
+  </Box>;
 }
 
-function CheckGroup({ label, items, selected, onToggle }: { label: string; items: { id: string; name: string }[]; selected: string[]; onToggle: (id: string) => void }) {
-  return <div className="check-group"><span>{label}</span><div>{items.length ? items.map(item => <label key={item.id}><input type="checkbox" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} /> {item.name}</label>) : <em>None defined</em>}</div></div>;
+function TagPicker({ label, noun, items, selected, onToggle }: { label: string; noun: string; items: { id: string; name: string }[]; selected: string[]; onToggle: (id: string) => void }) {
+  const remaining = items.filter(item => !selected.includes(item.id));
+  return <div className="check-group" role="group" aria-label={label}><span>{label}</span><div>
+    {items.filter(item => selected.includes(item.id)).map(item => <Button key={item.id} type="button" size="sm" className="tag" aria-label={`Remove ${item.name}`} title="Remove" onClick={() => onToggle(item.id)}>{item.name} ✕</Button>)}
+    {items.length === 0 ? <em>None defined</em> : remaining.length > 0 && <Select aria-label={`Add ${noun}`} value="" onChange={e => e.target.value && onToggle(e.target.value)}><option value="">Add {noun}…</option>{remaining.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</Select>}
+  </div></div>;
 }
 
-function Icon({ kind }: { kind: "edit" | "delete" }) {
-  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{kind === "edit" ? <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></> : <><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /><path d="M10 10v6M14 10v6" /></>}</svg>;
+function Icon({ kind }: { kind: "edit" | "delete" | "copy" }) {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{kind === "edit" ? <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></> : kind === "copy" ? <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></> : <><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /><path d="M10 10v6M14 10v6" /></>}</svg>;
 }

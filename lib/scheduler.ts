@@ -8,6 +8,11 @@ export type Store = { version: 1; config: Config; schedules: Schedule[] };
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const emptyConfig = (): Config => ({ employees: [], qualifications: [], shifts: [], positions: [] });
 
+export function monthLabel(month: string) {
+  const [year, value] = month.split("-").map(Number);
+  return `${new Date(Date.UTC(year, value - 1, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" })} ${year}`;
+}
+
 function dateString(date: Date) { return date.toISOString().slice(0, 10); }
 function addDays(date: Date, count: number) { return new Date(date.getTime() + count * 86400000); }
 export function monthDays(month: string): string[] {
@@ -126,4 +131,15 @@ export function buildModel(c: Config, month: string, relaxed: boolean): Model {
   });
   const objective = relaxed ? expression(generals) : "dummy";
   return { lp: `Minimize\n obj: ${objective}\nSubject To\n${rows.join("\n")}\nBounds\n dummy = 0\n${generals.map(n => ` ${n} >= 0`).join("\n")}\n${binary.length ? `Binary\n ${binary.join(" ")}\n` : ""}${generals.length ? `General\n ${generals.join(" ")}\n` : ""}End\n`, slots, variables, shortfalls };
+}
+
+export const toggle = <T,>(values: T[], value: T) => values.includes(value) ? values.filter(v => v !== value) : [...values, value];
+// Names are limited to 100 characters, so the original is truncated to make room for the suffix.
+export function copyName(name: string, existing: string[]): string {
+  const taken = new Set(existing);
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? " (copy)" : ` (copy ${n})`;
+    const candidate = name.slice(0, 100 - suffix.length) + suffix;
+    if (!taken.has(candidate)) return candidate;
+  }
 }

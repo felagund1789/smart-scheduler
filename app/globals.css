@@ -1,38 +1,26 @@
-:root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #172534; background: #f3f6f7; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-main { max-width: 1080px; margin: auto; padding: 48px 24px 80px; }
-header { display: flex; justify-content: space-between; gap: 20px; align-items: center; }
-h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 4px 0; letter-spacing: -.04em; }
-h2 { font-size: 1.35rem; margin: 0 0 8px; }
-h3 { margin: 26px 0 10px; font-size: 1rem; }
-p { line-height: 1.5; color: #526371; }
-.eyebrow { font-size: .73rem; font-weight: bold; color: #087c6e; letter-spacing: .14em; }
-button, input, select { font: inherit; }
-button { background: #087c6e; border: 1px solid #087c6e; color: white; border-radius: 6px; padding: 9px 14px; cursor: pointer; font-weight: 600; }
-button:hover { background: #06665c; }
-button:disabled, fieldset:disabled button { cursor: not-allowed; opacity: .5; }
-button.secondary { background: white; color: #225548; border-color: #aac3ba; }
-button.text-button { border: 0; background: transparent; padding: 3px; color: #985046; }
-input:not([type=checkbox]), select { border: 1px solid #afbec5; border-radius: 6px; padding: 8px; background: white; color: #172534; min-width: 0; }
-input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #77c8bb; outline-offset: 2px; }
-.navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
-.navigation a { padding: 9px 13px; border-radius: 6px; color: #225548; text-decoration: none; font-weight: 600; }
-.navigation a:hover, .navigation a[aria-current=page] { background: #dceee9; }
-.navigation a:focus-visible { outline: 3px solid #77c8bb; outline-offset: 2px; }
-.actions, .add { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.add label, section > label { font-size: .85rem; font-weight: 600; }
-.notice, .feedback { border-radius: 8px; padding: 15px 18px; background: #e3f2ee; color: #275b4f; }
+:root { color-scheme: light; }
+body { margin: 0; background: var(--chakra-colors-secondary-50); color: var(--chakra-colors-secondary-900); }
+main { min-width: 0; }
+.notice, .feedback { border-radius: 8px; padding: 15px 18px; background: var(--chakra-colors-accent-50); color: var(--chakra-colors-accent-700); }
 .feedback { background: #fff3da; color: #60491c; margin: 16px 0; overflow-wrap: anywhere; }
 .feedback ul { margin-bottom: 0; max-height: 300px; overflow: auto; }
 .workspace { border: 0; padding: 0; margin: 0; min-width: 0; }
-section { background: white; border: 1px solid #dde6e7; border-radius: 12px; padding: 24px; margin: 20px 0; box-shadow: 0 3px 14px #1c3e3a08; }
-section > p { margin: 8px 0 18px; font-size: .93rem; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.chip { background: #edf4f2; border-radius: 20px; padding: 5px 10px; font-size: .9rem; }
-.chip button { color: #526e66; background: none; border: 0; padding: 0 0 0 5px; }
-.item { margin-top: 14px; padding: 15px; border: 1px solid #e0e9e9; border-radius: 8px; }
-.item-heading { display: flex; justify-content: space-between; gap: 12px; }
+section:not([role=dialog]) { background: white; border: 1px solid var(--chakra-colors-secondary-100); border-radius: 12px; padding: 24px; margin: 20px 0; box-shadow: 0 3px 14px #1c3e3a08; }
+section > p { margin: 8px 0 18px; color: var(--chakra-colors-secondary-700); font-size: .93rem; }
+.workspace button:not(.secondary):not(.icon-button):not(.text-button):not(.tag) { background: var(--chakra-colors-primary-600); color: white; }
+.workspace button:not(.secondary):not(.icon-button):not(.text-button):not(.tag):hover { background: var(--chakra-colors-primary-700); }
+button.secondary { background: white; color: var(--chakra-colors-primary-700); border: 1px solid var(--chakra-colors-secondary-200); }
+button.tag { background: var(--chakra-colors-accent-50); color: var(--chakra-colors-accent-700); border: 1px solid var(--chakra-colors-accent-500); }
+button.tag:hover { background: var(--chakra-colors-accent-100); }
+button.tag[aria-pressed=true] { background: var(--chakra-colors-accent-600); color: white; }
+button.text-button { background: transparent; color: #985046; }
+button.icon-button { padding: 6px; min-width: 32px; height: 32px; color: var(--chakra-colors-primary-700); background: transparent; vertical-align: middle; }
+button.icon-button:hover { background: var(--chakra-colors-accent-50); }
+button.icon-button.delete { color: #985046; }
+.actions, .add { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.add label, section > label { font-size: .85rem; font-weight: 600; }
+.add input, .form-fields input { width: auto; }
+.item { margin-top: 14px; padding: 15px; border: 1px solid var(--chakra-colors-secondary-100); border-radius: 8px; }
 .management-actions { margin: 18px 0; }
 .management-form { margin: 0 0 20px; }
 .management-form h3 { margin: 0 0 14px; }
@@ -41,33 +29,30 @@ section > p { margin: 8px 0 18px; font-size: .93rem; }
 .form-actions { margin-top: 18px; }
 .form-error { color: #a12c23; }
 .row-actions { white-space: nowrap; }
-button.icon-button { padding: 6px; color: #225548; border: 0; background: transparent; vertical-align: middle; }
-button.icon-button:hover { background: #edf4f2; }
-button.icon-button.delete { color: #985046; }
 .check-group { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; font-size: .88rem; }
-.check-group > span { min-width: 190px; color: #526371; }
+.check-group > span { min-width: 190px; color: var(--chakra-colors-secondary-700); }
 .check-group > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .check-group label { white-space: nowrap; }
-.check-group em { color: #849397; }
+.check-group em { color: var(--chakra-colors-secondary-500); }
 .schedule-actions { margin: 18px 0; }
+.month-navigation { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.month-navigation h3 { min-width: 150px; text-align: center; }
 .calendar-wrap { overflow-x: auto; }
-.calendar { table-layout: fixed; border: 1px solid #dde6e7; }
+.calendar { table-layout: fixed; border: 1px solid var(--chakra-colors-secondary-100); }
 .calendar caption { text-align: left; font-weight: 600; padding: 0 0 12px; }
-.calendar th, .calendar td { border: 1px solid #dde6e7; padding: 8px; }
+.calendar th, .calendar td { border: 1px solid var(--chakra-colors-secondary-100); padding: 8px; }
 .calendar th { position: static; }
 .calendar td { vertical-align: top; }
-.calendar .weekend { background: #e7f2ef; }
+.calendar .outside-month { background: var(--chakra-colors-secondary-100); }
 .calendar-date { display: block; font-weight: 600; margin-bottom: 8px; }
-.calendar .outside-month .calendar-date { color: #788b91; }
+.calendar .outside-month .calendar-date { color: var(--chakra-colors-secondary-500); }
 .calendar-positions { display: flex; align-items: stretch; }
 .calendar-position { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-.calendar-position + .calendar-position { border-left: 1px solid #c9d9d5; margin-left: 6px; padding-left: 6px; }
+.calendar-position + .calendar-position { border-left: 1px solid var(--chakra-colors-secondary-200); margin-left: 6px; padding-left: 6px; }
 .calendar-shift { display: block; margin-top: 8px; font-size: .82rem; }
 .calendar-shift span { display: block; margin-bottom: 4px; }
 .calendar-shift select { width: 100%; }
-.calendar-empty { color: #788b91; font-size: .82rem; }
+.calendar-empty { color: var(--chakra-colors-secondary-500); font-size: .82rem; }
 .table-wrap { overflow-x: auto; max-height: 640px; overflow-y: auto; }
-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-th, td { padding: 9px; border-bottom: 1px solid #e5ecec; text-align: left; }
-th { background: #f3f8f6; position: sticky; top: 0; }
-@media (max-width: 650px) { main { padding: 24px 14px 60px; } header { align-items: flex-start; flex-direction: column; } section { padding: 18px; } .check-group { display: block; } .check-group > div { margin-top: 7px; } }
+th { position: sticky; top: 0; }
+@media (max-width: 650px) { section:not([role=dialog]) { padding: 18px; } .check-group { display: block; } .check-group > div { margin-top: 7px; } }
