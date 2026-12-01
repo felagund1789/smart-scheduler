@@ -6,6 +6,8 @@ A browser-only staff scheduler built with Next.js and the HiGHS mixed-integer so
 
 The desktop layout uses a left sidebar for management pages, schedule history, and backup actions. On smaller screens the menu opens as a full-screen drawer. Forms and tables adapt to the available space; the schedule calendar scrolls horizontally when needed.
 
+Choose English or Greek using the language selector in the sidebar or mobile menu. The preference is saved on this device, separately from backups. Localization is complete for both languages. To add a language, copy `lib/i18n/en.ts` to a new file typed as `Record<MessageKey, string>`, register it in `lib/i18n/messages.ts`, and add it to the selector in `app/navigation.tsx`.
+
 The Chakra UI theme in `app/provider.tsx` uses deep blue for primary navigation and actions, slate for backgrounds and text, and teal for accents and notices.
 
 **Desktop schedule** (before the latest calendar styling)

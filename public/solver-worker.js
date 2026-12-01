@@ -14,18 +14,18 @@ self.onmessage = async ({ data }) => {
     } else if (result.Status === "Infeasible") {
       const diagnostic = highs.solve(data.relaxed.lp, options);
       if (diagnostic.Status !== "Optimal") {
-        self.postMessage({ status: "error", message: `The schedule is infeasible. The diagnostic solve ended with status: ${diagnostic.Status}; no minimum shortfall could be established.` });
+        self.postMessage({ status: "error", message: { key: "diagnosticFailed", params: { status: diagnostic.Status } } });
         return;
       }
       const shortfalls = data.relaxed.shortfalls.flatMap(({ name, label }) => {
         const amount = Math.round(diagnostic.Columns[name]?.Primal || 0);
-        return amount ? [`${label}: ${amount}`] : [];
+        return amount ? [{ label, amount }] : [];
       });
       self.postMessage({ status: "infeasible", shortfalls });
     } else {
-      self.postMessage({ status: "error", message: `The solver stopped with status: ${result.Status}. No schedule was saved; infeasibility has not been established.` });
+      self.postMessage({ status: "error", message: { key: "solverStopped", params: { status: result.Status } } });
     }
   } catch (error) {
-    self.postMessage({ status: "error", message: `Solver error: ${error instanceof Error ? error.message : String(error)}` });
+    self.postMessage({ status: "error", message: { key: "solverError", params: { error: error instanceof Error ? error.message : String(error) } } });
   }
 };

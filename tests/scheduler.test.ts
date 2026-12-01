@@ -56,14 +56,14 @@ test("edits reject ineligible workers, multiple shifts, touching shifts and inco
   const slots = makeSlots(c, "2026-09");
   const assignments = Object.fromEntries(slots.map(s => [s.id, "a"]));
   const schedule: Schedule = { month: "2026-09", config: c, assignments };
-  assert.ok(validateSchedule(schedule).some(e => e.includes("multiple shifts")));
+  assert.ok(validateSchedule(schedule).some(e => e.key === "multipleShifts"));
   const mondayNight = slots.find(s => s.shiftId === "night")!;
   const mondayMorning = slots.find(s => s.date === mondayNight.date && s.shiftId === "morning")!;
   assignments[mondayMorning.id] = "b";
   const errors = validateSchedule(schedule);
-  assert.ok(errors.some(e => e.includes("not eligible")));
-  assert.ok(errors.some(e => e.includes("without a break")));
-  assert.ok(errors.some(e => e.includes("must be 5")));
+  assert.ok(errors.some(e => e.key === "ineligible"));
+  assert.ok(errors.some(e => e.key === "noBreak"));
+  assert.ok(errors.some(e => e.key === "weeklyCount"));
 });
 
 test("restore rejects malformed or invalid saved schedules", () => {

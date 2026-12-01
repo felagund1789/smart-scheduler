@@ -8,15 +8,20 @@ export type Store = { version: 1; config: Config; schedules: Schedule[] };
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const emptyConfig = (): Config => ({ employees: [], qualifications: [], shifts: [], positions: [] });
 
-export function monthLabel(month: string) {
+export function monthLabel(month: string, locale: Locale = "en") {
   const [year, value] = month.split("-").map(Number);
-  return `${new Date(Date.UTC(year, value - 1, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" })} ${year}`;
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, value - 1, 1)));
+}
+
+export function weekdayLabels(locale: Locale) {
+  const format = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  return DAYS.map((_, day) => format.format(new Date(Date.UTC(2024, 0, 1 + day))));
 }
 
 function dateString(date: Date) { return date.toISOString().slice(0, 10); }
 function addDays(date: Date, count: number) { return new Date(date.getTime() + count * 86400000); }
 export function monthDays(month: string): string[] {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || +month.slice(0, 4) < 100 || +month.slice(0, 4) > 9998) throw new Error("Choose a valid month.");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || +month.slice(0, 4) < 100 || +month.slice(0, 4) > 9998) throw new MessageError({ key: "invalidMonth" });
   const first = new Date(`${month}-01T00:00:00Z`);
   const start = addDays(first, -((first.getUTCDay() + 6) % 7));
   const next = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1));
@@ -26,17 +31,17 @@ export function monthDays(month: string): string[] {
   for (let d = start; d <= end; d = addDays(d, 1)) result.push(dateString(d));
   return result;
 }
-export function configErrors(c: Config): string[] {
-  const errors: string[] = [];
-  if (!c.employees.length) errors.push("Add at least one employee.");
-  if (!c.positions.length) errors.push("Add at least one position.");
-  if (!c.shifts.length) errors.push("Add at least one shift.");
-  if (c.employees.some(e => !e.name.trim()) || c.positions.some(p => !p.name.trim()) || c.shifts.some(s => !s.name.trim())) errors.push("Names cannot be empty.");
-  if (c.shifts.some(s => !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.start))) errors.push("Every shift must have a valid start time.");
+export function configErrors(c: Config): AppMessage[] {
+  const errors: AppMessage[] = [];
+  if (!c.employees.length) errors.push({ key: "addEmployeeError" });
+  if (!c.positions.length) errors.push({ key: "addPositionError" });
+  if (!c.shifts.length) errors.push({ key: "addShiftError" });
+  if (c.employees.some(e => !e.name.trim()) || c.positions.some(p => !p.name.trim()) || c.shifts.some(s => !s.name.trim())) errors.push({ key: "emptyNames" });
+  if (c.shifts.some(s => !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.start))) errors.push({ key: "invalidShiftTimes" });
   for (const p of c.positions) {
-    if (!p.shifts.some(s => s.days.length)) errors.push(`${p.name} has no scheduled shifts.`);
-    if (p.shifts.some(s => !c.shifts.some(t => t.id === s.shiftId))) errors.push(`${p.name} refers to a missing shift.`);
-    if (p.qualifications.some(q => !c.qualifications.includes(q))) errors.push(`${p.name} refers to a missing qualification.`);
+    if (!p.shifts.some(s => s.days.length)) errors.push({ key: "noPositionShifts", params: { name: p.name } });
+    if (p.shifts.some(s => !c.shifts.some(t => t.id === s.shiftId))) errors.push({ key: "missingPositionShift", params: { name: p.name } });
+    if (p.qualifications.some(q => !c.qualifications.includes(q))) errors.push({ key: "missingQualification", params: { name: p.name } });
   }
   return errors;
 }
@@ -47,7 +52,7 @@ export function makeSlots(c: Config, month: string): Slot[] {
     for (const p of c.positions) for (const rule of p.shifts) {
       if (!rule.days.includes(weekday)) continue;
       const shift = c.shifts.find(s => s.id === rule.shiftId);
-      if (!shift) throw new Error(`Missing shift for ${p.name}.`);
+      if (!shift) throw new MessageError({ key: "missingShift", params: { name: p.name } });
       const [hour, minute] = shift.start.split(":").map(Number);
       slots.push({ id: `${date}|${p.id}|${shift.id}`, date, positionId: p.id, shiftId: shift.id, start: Date.parse(`${date}T00:00:00Z`) / 60000 + hour * 60 + minute });
     }
@@ -59,34 +64,34 @@ export function eligible(c: Config, employee: Employee, slot: Slot): boolean {
   return !!position && !employee.unavailableShifts.includes(slot.shiftId) &&
     (!position.qualifications.length || position.qualifications.some(q => employee.qualifications.includes(q)));
 }
-export function validateSchedule(schedule: Schedule): string[] {
+export function validateSchedule(schedule: Schedule): AppMessage[] {
   const { config: c, month, assignments } = schedule;
   const errors = configErrors(c);
   if (errors.length) return errors;
   const slots = makeSlots(c, month);
   const slotIds = new Set(slots.map(s => s.id));
-  if (Object.keys(assignments).some(id => !slotIds.has(id))) errors.push("Schedule contains assignments for unknown shifts.");
+  if (Object.keys(assignments).some(id => !slotIds.has(id))) errors.push({ key: "unknownAssignments" });
   for (const slot of slots) {
     const employee = c.employees.find(e => e.id === assignments[slot.id]);
-    if (!employee) errors.push(`${slot.date}: a shift is unassigned.`);
-    else if (!eligible(c, employee, slot)) errors.push(`${slot.date}: ${employee.name} is not eligible for ${c.positions.find(p => p.id === slot.positionId)?.name}.`);
+    if (!employee) errors.push({ key: "unassignedShift", params: { date: slot.date } });
+    else if (!eligible(c, employee, slot)) errors.push({ key: "ineligible", params: { date: slot.date, employee: employee.name, position: c.positions.find(p => p.id === slot.positionId)?.name ?? "" } });
   }
   const dates = monthDays(month);
   for (const e of c.employees) {
     const assigned = slots.filter(s => assignments[s.id] === e.id).sort((a, b) => a.start - b.start);
     for (let i = 1; i < assigned.length; i++) {
-      if (assigned[i].date === assigned[i - 1].date) errors.push(`${e.name} has multiple shifts on ${assigned[i].date}.`);
-      else if (assigned[i].start <= assigned[i - 1].start + 480) errors.push(`${e.name} has shifts without a break on ${assigned[i - 1].date} and ${assigned[i].date}.`);
+      if (assigned[i].date === assigned[i - 1].date) errors.push({ key: "multipleShifts", params: { employee: e.name, date: assigned[i].date } });
+      else if (assigned[i].start <= assigned[i - 1].start + 480) errors.push({ key: "noBreak", params: { employee: e.name, first: assigned[i - 1].date, second: assigned[i].date } });
     }
     for (let i = 0; i < dates.length; i += 7) {
       const count = assigned.filter(s => s.date >= dates[i] && s.date <= dates[i + 6]).length;
-      if (count !== 5) errors.push(`${e.name}: ${count} shifts in the week of ${dates[i]} (must be 5).`);
+      if (count !== 5) errors.push({ key: "weeklyCount", params: { employee: e.name, count, date: dates[i] } });
     }
   }
   return errors;
 }
 
-export type Model = { lp: string; slots: Slot[]; variables: { name: string; slotId: string; employeeId: string }[]; shortfalls: { name: string; label: string }[] };
+export type Model = { lp: string; slots: Slot[]; variables: { name: string; slotId: string; employeeId: string }[]; shortfalls: { name: string; label: AppMessage }[] };
 export function buildModel(c: Config, month: string, relaxed: boolean): Model {
   const slots = makeSlots(c, month);
   const variables: Model["variables"] = [];
@@ -98,10 +103,10 @@ export function buildModel(c: Config, month: string, relaxed: boolean): Model {
   const binary = variables.map(v => v.name);
   const generals: string[] = [];
   const expression = (names: string[]) => names.length ? names.join(" + ") : "0 dummy";
-  function shortage(name: string, label: string) { generals.push(name); shortfalls.push({ name, label }); return name; }
+  function shortage(name: string, label: AppMessage) { generals.push(name); shortfalls.push({ name, label }); return name; }
   slots.forEach((s, i) => {
     const names = variables.filter(v => v.slotId === s.id).map(v => v.name);
-    if (relaxed) names.push(shortage(`miss${i}`, `${s.date}: uncovered ${c.positions.find(p => p.id === s.positionId)?.name} / ${c.shifts.find(t => t.id === s.shiftId)?.name}`));
+    if (relaxed) names.push(shortage(`miss${i}`, { key: "uncovered", params: { date: s.date, position: c.positions.find(p => p.id === s.positionId)?.name ?? "", shift: c.shifts.find(t => t.id === s.shiftId)?.name ?? "" } }));
     rows.push(` cover${i}: ${expression(names)} = 1`);
   });
   const dates = monthDays(month);
@@ -112,8 +117,8 @@ export function buildModel(c: Config, month: string, relaxed: boolean): Model {
       const names = own.filter(v => week.has(v.slotId)).map(v => v.name);
       let expr = expression(names);
       if (relaxed) {
-        const under = shortage(`under${ei}_${i}`, `${e.name}, week of ${dates[i]}: shifts below five`);
-        const over = shortage(`over${ei}_${i}`, `${e.name}, week of ${dates[i]}: shifts above five`);
+        const under = shortage(`under${ei}_${i}`, { key: "belowFive", params: { employee: e.name, date: dates[i] } });
+        const over = shortage(`over${ei}_${i}`, { key: "aboveFive", params: { employee: e.name, date: dates[i] } });
         expr += ` + ${under} - ${over}`;
       }
       rows.push(` week${ei}_${i}: ${expr} = 5`);
@@ -143,3 +148,5 @@ export function copyName(name: string, existing: string[]): string {
     if (!taken.has(candidate)) return candidate;
   }
 }
+import { MessageError, type AppMessage, type Locale } from "./i18n/messages";
+
