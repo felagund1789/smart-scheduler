@@ -147,14 +147,15 @@ test("shows structured schedule validation errors when saving invalid edits", as
 test("language selector updates navigation and persists the selection across reloads", async () => {
   const user = userEvent.setup();
   const { unmount } = render(<Provider><SchedulerApp page="schedule" /></Provider>);
-  await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "el");
+  await user.click(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }));
   assert.equal(document.documentElement.lang, "el");
   assert.equal(dom.window.localStorage.getItem("smart-scheduler-locale"), "el");
   assert.ok(screen.getByRole("link", { name: "Πρόγραμμα" }));
+  assert.equal(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }).getAttribute("aria-pressed"), "true");
   unmount();
   render(<Provider><SchedulerApp page="schedule" /></Provider>);
-  assert.equal((screen.getByRole("combobox", { name: "Γλώσσα" }) as HTMLSelectElement).value, "el");
-  await user.selectOptions(screen.getByRole("combobox", { name: "Γλώσσα" }), "en");
+  assert.equal(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }).getAttribute("aria-pressed"), "true");
+  await user.click(screen.getByRole("button", { name: "🇬🇧 English" }));
   assert.equal(document.documentElement.lang, "en");
   assert.equal(dom.window.localStorage.getItem("smart-scheduler-locale"), "en");
   assert.ok(screen.getByRole("link", { name: "Schedule" }));
