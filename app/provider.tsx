@@ -1,6 +1,7 @@
 "use client";
 
 import { ChakraProvider, createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
+import { LocaleProvider } from "@/lib/i18n";
 
 const config = defineConfig({
   theme: {
@@ -17,5 +18,5 @@ const config = defineConfig({
 const system = createSystem(defaultConfig, config);
 
 export function Provider({ children }: { children: React.ReactNode }) {
-  return <ChakraProvider value={system}>{children}</ChakraProvider>;
+  return <ChakraProvider value={system}><LocaleProvider>{children}</LocaleProvider></ChakraProvider>;
 }
