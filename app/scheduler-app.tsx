@@ -1,22 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Box, Button, Heading, Input, Text } from "@chakra-ui/react";
 import { buildModel, configErrors, emptyConfig, monthDays, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
 import { parseStore } from "@/lib/storage";
 import { Management } from "./management";
 import { ScheduleCalendar } from "./schedule-calendar";
+import { Navigation } from "./navigation";
+import { Select } from "./select";
 
 const KEY = "smart-scheduler-v1";
 const fresh = (): Store => ({ version: 1, config: emptyConfig(), schedules: [] });
 export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule";
-const pages: { id: Page; label: string; href: string }[] = [
-  { id: "qualifications", label: "Qualifications", href: "/qualifications" },
-  { id: "shifts", label: "Shifts", href: "/shifts" },
-  { id: "employees", label: "Employees", href: "/employees" },
-  { id: "positions", label: "Positions", href: "/positions" },
-  { id: "schedule", label: "Schedule", href: "/" },
-];
 
 export default function SchedulerApp({ page }: { page: Page }) {
   const [store, setStore] = useState<Store>(fresh);
@@ -124,26 +119,27 @@ export default function SchedulerApp({ page }: { page: Page }) {
   const c = store.config;
   const schedule = store.schedules.find(s => s.month === selected);
 
-  return <main>
-    <header><div><p className="eyebrow">LOCAL-FIRST STAFF PLANNING</p><h1>Smart Scheduler</h1><p>Build a schedule that respects your team and coverage requirements.</p></div>
-      <div className="actions"><button type="button" className="secondary" onClick={exportData} disabled={!ready || working}>Export backup</button><button type="button" className="secondary" onClick={() => file.current?.click()} disabled={working}>Restore backup</button><input ref={file} type="file" accept="application/json,.json" hidden onChange={e => void importData(e.target.files?.[0])} /></div>
-    </header>
-    <p className="notice">Data stays in this browser on this device. Export backups regularly; clearing browser data deletes your schedules.</p>
-    <nav className="navigation" aria-label="Management pages">{pages.map(item => <Link key={item.id} href={item.href} aria-current={page === item.id ? "page" : undefined} onClick={e => {
-      if (item.id !== page && ((working && !window.confirm("Cancel schedule generation and leave this page?")) || ((draft || editing) && !window.confirm("Discard unsaved edits?")))) e.preventDefault();
-    }}>{item.label}</Link>)}</nav>
-    {message && <div className="feedback" role="status"><strong>{message}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</div>}
+  return <>
+    <Navigation page={page} ready={ready} working={working} onExport={exportData} onRestore={() => file.current?.click()}
+      canLeave={() => !((working && !window.confirm("Cancel schedule generation and leave this page?")) || ((draft || editing) && !window.confirm("Discard unsaved edits?")))} />
+    <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => void importData(e.target.files?.[0])} />
+    <Box as="main" ml={{ base: 0, md: "256px" }} px={{ base: "4", md: "10" }} py={{ base: "8", md: "12" }} maxW="1600px">
+    <Text color="accent.700" fontSize="xs" fontWeight="bold" letterSpacing="0.14em">LOCAL-FIRST STAFF PLANNING</Text>
+    <Heading as="h1" size="3xl" color="primary.900" mt="2">Smart Scheduler</Heading>
+    <Text color="secondary.700" mt="2" mb="6">Build a schedule that respects your team and coverage requirements.</Text>
+    <Box className="notice">Data stays in this browser on this device. Export backups regularly; clearing browser data deletes your schedules.</Box>
+    {message && <Box className="feedback" role="status"><strong>{message}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</Box>}
     <fieldset disabled={!ready || working} className="workspace">
       {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> : <>
-      <section><h2>Generate a schedule</h2><p>Full Monday–Sunday weeks are included, even when they extend into another month. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</p>
-        <div className="add"><label htmlFor="month">Month</label><select id="month" value={monthNumber} onChange={e => setMonthNumber(e.target.value)}><option value="">Select a month</option>{["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>)}</select><label htmlFor="year">Year</label><input id="year" type="text" inputMode="numeric" placeholder="YYYY" maxLength={4} value={year} onChange={e => setYear(e.target.value)} /><button onClick={generate}>Generate schedule</button></div>
-      </section>
-      <section><h2>Schedule history</h2><p>Saved schedules retain the configuration used to create them. To swap shifts, make all changes first, then save them together.</p>
-        <label htmlFor="history">Saved month</label>{" "}<select id="history" value={selected} onChange={e => selectSchedule(e.target.value)}><option value="">Select a schedule</option>{store.schedules.map(s => <option key={s.month} value={s.month}>{s.month}</option>)}</select>
-        {schedule && <><div className="actions schedule-actions"><button onClick={() => saveDraft(schedule)} disabled={!draft}>Save changes</button><button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage("Edits discarded."); }} disabled={!draft}>Discard changes</button><button className="text-button" onClick={() => { if (window.confirm(`Delete the saved schedule for ${schedule.month}?`) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setSelected(""); setDraft(null); setMessage("Schedule deleted."); } }}>Delete schedule</button></div>
+      <Box as="section"><Heading as="h2" size="lg">Generate a schedule</Heading><Text>Full Monday–Sunday weeks are included, even when they extend into another month. Each month is an independent snapshot: overlapping weeks in different saved schedules are not synchronized. Check neighboring schedules before using them together.</Text>
+        <div className="add"><label htmlFor="month">Month</label><Select id="month" value={monthNumber} onChange={e => setMonthNumber(e.target.value)}><option value="">Select a month</option>{["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((name, i) => <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>)}</Select><label htmlFor="year">Year</label><Input id="year" type="text" inputMode="numeric" placeholder="YYYY" maxLength={4} value={year} onChange={e => setYear(e.target.value)} /><Button onClick={generate}>Generate schedule</Button></div>
+      </Box>
+      <Box as="section"><Heading as="h2" size="lg">Schedule history</Heading><Text>Saved schedules retain the configuration used to create them. To swap shifts, make all changes first, then save them together.</Text>
+        <label htmlFor="history">Saved month</label>{" "}<Select id="history" value={selected} onChange={e => selectSchedule(e.target.value)}><option value="">Select a schedule</option>{store.schedules.map(s => <option key={s.month} value={s.month}>{s.month}</option>)}</Select>
+        {schedule && <><div className="actions schedule-actions"><Button onClick={() => saveDraft(schedule)} disabled={!draft}>Save changes</Button><Button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage("Edits discarded."); }} disabled={!draft}>Discard changes</Button><Button className="text-button" onClick={() => { if (window.confirm(`Delete the saved schedule for ${schedule.month}?`) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setSelected(""); setDraft(null); setMessage("Schedule deleted."); } }}>Delete schedule</Button></div>
           <ScheduleCalendar schedule={schedule} assignments={draft || schedule.assignments} onChange={(slotId, employeeId) => setDraft({ ...(draft || schedule.assignments), [slotId]: employeeId })} /></>}
-      </section></>}
+      </Box></>}
     </fieldset>
-    {working && <button className="secondary" onClick={() => { worker.current?.terminate(); worker.current = null; setWorking(false); setMessage("Generation cancelled; no schedule was saved."); }}>Cancel generation</button>}
-  </main>;
+    {working && <Button className="secondary" onClick={() => { worker.current?.terminate(); worker.current = null; setWorking(false); setMessage("Generation cancelled; no schedule was saved."); }}>Cancel generation</Button>}
+  </Box></>;
 }

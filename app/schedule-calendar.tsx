@@ -1,4 +1,6 @@
+import { Table } from "@chakra-ui/react";
 import { DAYS, makeSlots, monthDays, type Schedule } from "@/lib/scheduler";
+import { Select } from "./select";
 
 export function ScheduleCalendar({ schedule, assignments, onChange }: {
   schedule: Schedule;
@@ -17,7 +19,7 @@ export function ScheduleCalendar({ schedule, assignments, onChange }: {
   const maxPositions = Math.max(1, ...days.map(day => day.positions.length));
 
   return <div className="calendar-wrap" role="region" aria-label="Schedule calendar" tabIndex={0}>
-    <table className="calendar" style={{ minWidth: `${7 * Math.max(160, maxPositions * 140)}px` }}>
+    <Table.Root native className="calendar" style={{ minWidth: `${7 * Math.max(160, maxPositions * 140)}px` }}>
       <caption>Schedule for {schedule.month} (including adjacent days in full weeks)</caption>
       <thead><tr>{DAYS.map((day, index) => <th scope="col" className={index >= 5 ? "weekend" : undefined} key={day}>{day}</th>)}</tr></thead>
       <tbody>{Array.from({ length: days.length / 7 }, (_, week) => <tr key={days[week * 7].date}>
@@ -29,15 +31,15 @@ export function ScheduleCalendar({ schedule, assignments, onChange }: {
               const shift = schedule.config.shifts.find(s => s.id === slot.shiftId);
               return <label className="calendar-shift" key={slot.id}>
                 <span>{shift?.name} · {shift?.start}</span>
-                <select aria-label={`${day.date} ${position.name} ${shift?.name}`} value={assignments[slot.id] || ""} onChange={e => onChange(slot.id, e.target.value)}>
+                <Select aria-label={`${day.date} ${position.name} ${shift?.name}`} value={assignments[slot.id] || ""} onChange={e => onChange(slot.id, e.target.value)}>
                   <option value="">Unassigned</option>
                   {schedule.config.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
-                </select>
+                </Select>
               </label>;
             })}
           </div>)}</div> : <span className="calendar-empty">No shifts</span>}
         </td>)}
       </tr>)}</tbody>
-    </table>
+    </Table.Root>
   </div>;
 }

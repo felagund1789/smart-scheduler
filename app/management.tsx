@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Box, Button, Checkbox, Heading, Input, Table } from "@chakra-ui/react";
 import { DAYS, type Config, type Position } from "@/lib/scheduler";
 import type { Page } from "./scheduler-app";
 
@@ -80,17 +81,17 @@ export function Management({ page, config: c, onSave, onEditingChange }: {
 
   const rows = page === "qualifications" ? c.qualifications.map(name => ({ id: name, name })) : c[page];
   const qualificationItems = c.qualifications.map(q => ({ id: q, name: q }));
-  return <section>
-    <h2>{labels[page]}</h2>
+  return <Box as="section">
+    <Heading as="h2" size="lg">{labels[page]}</Heading>
     {page === "shifts" && <p>All shifts last 8 hours. Start times determine whether consecutive shifts touch or overlap.</p>}
     {page === "employees" && <p>Each employee works exactly five 8-hour shifts per Monday–Sunday week, at most one per day.</p>}
     {page === "positions" && <p>Each selected shift requires one employee. An employee needs any one of the selected qualifications; leave them empty for any employee.</p>}
-    <div className="management-actions"><button type="button" onClick={() => openForm(emptyDraft())}>Add new</button></div>
+    <div className="management-actions"><Button type="button" onClick={() => openForm(emptyDraft())}>Add new</Button></div>
     {draft && <form className="item management-form" onSubmit={saveForm}>
-      <h3>{draft.originalId === null ? "Add" : "Edit"} {singular[page]}</h3>
+      <Heading as="h3" size="md">{draft.originalId === null ? "Add" : "Edit"} {singular[page]}</Heading>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <div className="form-fields"><label htmlFor="item-name">Name</label><input id="item-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={100} required />
-        {page === "shifts" && <><label htmlFor="shift-start">Start</label><input id="shift-start" type="time" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} required /></>}
+      <div className="form-fields"><label htmlFor="item-name">Name</label><Input id="item-name" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} maxLength={100} required />
+        {page === "shifts" && <><label htmlFor="shift-start">Start</label><Input id="shift-start" type="time" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} required /></>}
       </div>
       {(page === "employees" || page === "positions") && <CheckGroup label={page === "employees" ? "Qualifications" : "Eligible qualifications (any)"} items={qualificationItems} selected={draft.qualifications} onToggle={id => setDraft({ ...draft, qualifications: toggle(draft.qualifications, id) })} />}
       {page === "employees" && <CheckGroup label="Cannot work these shifts" items={c.shifts} selected={draft.unavailableShifts} onToggle={id => setDraft({ ...draft, unavailableShifts: toggle(draft.unavailableShifts, id) })} />}
@@ -98,9 +99,9 @@ export function Management({ page, config: c, onSave, onEditingChange }: {
         const days = toggle(draft.shifts.find(s => s.shiftId === shift.id)?.days || [], Number(id));
         setDraft({ ...draft, shifts: [...draft.shifts.filter(s => s.shiftId !== shift.id), ...(days.length ? [{ shiftId: shift.id, days }] : [])] });
       }} />)}
-      <div className="actions form-actions"><button type="submit">Save</button><button type="button" className="secondary" onClick={() => showForm(null)}>Cancel</button></div>
+      <div className="actions form-actions"><Button type="submit">Save</Button><Button type="button" className="secondary" onClick={() => showForm(null)}>Cancel</Button></div>
     </form>}
-    <div className="table-wrap"><table><thead><tr><th scope="col">Name</th>{page === "shifts" && <th scope="col">Start</th>}{page === "employees" && <><th scope="col">Qualifications</th><th scope="col">Unavailable shifts</th></>}{page === "positions" && <><th scope="col">Qualifications</th><th scope="col">Coverage</th></>}<th scope="col">Actions</th></tr></thead>
+    <div className="table-wrap"><Table.Root native><thead><tr><th scope="col">Name</th>{page === "shifts" && <th scope="col">Start</th>}{page === "employees" && <><th scope="col">Qualifications</th><th scope="col">Unavailable shifts</th></>}{page === "positions" && <><th scope="col">Qualifications</th><th scope="col">Coverage</th></>}<th scope="col">Actions</th></tr></thead>
       <tbody>{rows.length === 0 ? <tr><td colSpan={page === "qualifications" ? 2 : page === "shifts" ? 3 : 4}>No {labels[page].toLowerCase()} added yet.</td></tr> : rows.map(row => {
         const shift = page === "shifts" ? c.shifts.find(s => s.id === row.id) : undefined;
         const employee = page === "employees" ? c.employees.find(e => e.id === row.id) : undefined;
@@ -109,14 +110,16 @@ export function Management({ page, config: c, onSave, onEditingChange }: {
           {page === "shifts" && <td>{shift?.start}</td>}
           {page === "employees" && <><td>{employee?.qualifications.join(", ") || "None"}</td><td>{employee?.unavailableShifts.map(id => c.shifts.find(s => s.id === id)?.name).join(", ") || "None"}</td></>}
           {page === "positions" && <><td>{position?.qualifications.join(", ") || "Any"}</td><td>{position?.shifts.map(rule => `${c.shifts.find(s => s.id === rule.shiftId)?.name}: ${rule.days.map(day => DAYS[day]).join(", ")}`).join("; ") || "None"}</td></>}
-          <td className="row-actions"><button type="button" className="icon-button" aria-label={`Edit ${singular[page]} ${row.name}`} title="Edit" onClick={() => openForm({ ...emptyDraft(), originalId: row.id, name: row.name, start: shift?.start || "06:00", qualifications: [...(employee?.qualifications || position?.qualifications || [])], unavailableShifts: [...(employee?.unavailableShifts || [])], shifts: position?.shifts.map(s => ({ ...s, days: [...s.days] })) || [] })}><Icon kind="edit" /></button>
-            <button type="button" className="icon-button delete" aria-label={`Delete ${singular[page]} ${row.name}`} title="Delete" onClick={() => remove(row.id, row.name)}><Icon kind="delete" /></button></td></tr>;
-      })}</tbody></table></div>
-  </section>;
+          <td className="row-actions"><Button type="button" className="icon-button" aria-label={`Edit ${singular[page]} ${row.name}`} title="Edit" onClick={() => openForm({ ...emptyDraft(), originalId: row.id, name: row.name, start: shift?.start || "06:00", qualifications: [...(employee?.qualifications || position?.qualifications || [])], unavailableShifts: [...(employee?.unavailableShifts || [])], shifts: position?.shifts.map(s => ({ ...s, days: [...s.days] })) || [] })}><Icon kind="edit" /></Button>
+            <Button type="button" className="icon-button delete" aria-label={`Delete ${singular[page]} ${row.name}`} title="Delete" onClick={() => remove(row.id, row.name)}><Icon kind="delete" /></Button></td></tr>;
+      })}</tbody></Table.Root></div>
+  </Box>;
 }
 
 function CheckGroup({ label, items, selected, onToggle }: { label: string; items: { id: string; name: string }[]; selected: string[]; onToggle: (id: string) => void }) {
-  return <div className="check-group"><span>{label}</span><div>{items.length ? items.map(item => <label key={item.id}><input type="checkbox" checked={selected.includes(item.id)} onChange={() => onToggle(item.id)} /> {item.name}</label>) : <em>None defined</em>}</div></div>;
+  return <div className="check-group"><span>{label}</span><div>{items.length ? items.map(item => <Checkbox.Root key={item.id} checked={selected.includes(item.id)} onCheckedChange={() => onToggle(item.id)}>
+    <Checkbox.HiddenInput /><Checkbox.Control _checked={{ bg: "accent.600", borderColor: "accent.600", color: "white" }}><Checkbox.Indicator /></Checkbox.Control><Checkbox.Label>{item.name}</Checkbox.Label>
+  </Checkbox.Root>) : <em>None defined</em>}</div></div>;
 }
 
 function Icon({ kind }: { kind: "edit" | "delete" }) {
