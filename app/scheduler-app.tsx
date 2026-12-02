@@ -11,6 +11,7 @@ import { ScheduleCalendar } from "./schedule-calendar";
 import { PrintSchedule } from "./print-schedule";
 import { Navigation } from "./navigation";
 import { Select } from "./select";
+import { HelpScreen } from "./help-screen";
 
 const KEY = "smart-scheduler-v1";
 const fresh = (): Store => ({ version: 1, config: emptyConfig(), schedules: [] });
@@ -23,7 +24,7 @@ function adjacentMonth(month: string, offset: number) {
   const index = year * 12 + value - 1 + offset;
   return `${String(Math.floor(index / 12)).padStart(4, "0")}-${String(index % 12 + 1).padStart(2, "0")}`;
 }
-export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule";
+export type Page = "qualifications" | "shifts" | "employees" | "positions" | "schedule" | "help";
 
 export default function SchedulerApp({ page }: { page: Page }) {
   const { locale, t } = useI18n();
@@ -156,7 +157,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
     <Box className="notice">{t("privacy")}</Box>
     {feedback && <Box className="feedback" role="status"><strong>{feedback}</strong>{details.length > 0 && <ul>{details.map((d, i) => <li key={i}>{d}</li>)}</ul>}</Box>}
     <fieldset disabled={!ready || working} className="workspace">
-      {page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> :
+      {page === "help" ? <HelpScreen /> : page !== "schedule" ? <Management key={`${page}-${restoreVersion}`} page={page} config={c} onSave={updateConfig} onEditingChange={setEditing} /> :
       <Box as="section"><Heading as="h2" size="lg">{t("schedule")}</Heading><Text>{t("scheduleDescription")}</Text>
         {selected && <>
         <div className="month-navigation">

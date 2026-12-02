@@ -252,6 +252,20 @@ test("language selector updates navigation and persists the selection across rel
   assert.ok(screen.getByRole("link", { name: "Schedule" }));
 });
 
+test("help page gives setup guidance in English and Greek", async () => {
+  dom.window.localStorage.setItem("smart-scheduler-locale", "en");
+  const { unmount } = render(<Provider><SchedulerApp page="help" /></Provider>);
+
+  assert.ok(screen.getByRole("heading", { name: "How to use Smart Scheduler" }));
+  assert.ok(screen.getByText(/exactly five shifts in each Monday–Sunday week/));
+
+  unmount();
+  dom.window.localStorage.setItem("smart-scheduler-locale", "el");
+  render(<Provider><SchedulerApp page="help" /></Provider>);
+  assert.ok(await screen.findByRole("heading", { name: "Πώς να χρησιμοποιήσετε το Smart Scheduler" }));
+  assert.ok(screen.getByText(/ακριβώς πέντε βάρδιες σε κάθε εβδομάδα Δευτέρας–Κυριακής/));
+});
+
 test("palette picker updates the page and persists across reloads and languages", async () => {
   dom.window.localStorage.setItem("smart-scheduler-locale", "en");
   const user = userEvent.setup();

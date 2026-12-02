@@ -26,6 +26,7 @@ const pages: { id: Page; href: string }[] = [
   { id: "positions", href: "/positions" },
   { id: "employees", href: "/employees" },
   { id: "schedule", href: "/" },
+  { id: "help", href: "/help" },
 ];
 
 export function Navigation({ page, ready, working, canLeave, onExport, onRestore }: {

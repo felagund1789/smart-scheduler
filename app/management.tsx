@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/en";
 import type { Page } from "./scheduler-app";
 
-type ManagementPage = Exclude<Page, "schedule">;
+type ManagementPage = Exclude<Page, "schedule" | "help">;
 type Draft = {
   originalId: string | null;
   name: string;
