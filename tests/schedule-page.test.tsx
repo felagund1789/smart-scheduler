@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { makeSlots, type Config, type Schedule, type Store } from "../lib/scheduler";
 
-const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
-Object.assign(globalThis, { window: dom.window, self: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node, getComputedStyle: dom.window.getComputedStyle, IS_REACT_ACT_ENVIRONMENT: true });
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
+Object.assign(globalThis, { window: dom.window, self: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node, getComputedStyle: dom.window.getComputedStyle, requestAnimationFrame: dom.window.requestAnimationFrame.bind(dom.window), cancelAnimationFrame: dom.window.cancelAnimationFrame.bind(dom.window), IS_REACT_ACT_ENVIRONMENT: true });
 Object.defineProperty(globalThis, "navigator", { value: dom.window.navigator, configurable: true });
 Object.assign(dom.window, { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }), ResizeObserver: class { observe() {} unobserve() {} disconnect() {} } });
 Object.assign(globalThis, { ResizeObserver: (dom.window as unknown as { ResizeObserver: unknown }).ResizeObserver });
@@ -233,8 +233,10 @@ test("shows structured schedule validation errors when saving invalid edits", as
 });
 
 test("language selector updates navigation and persists the selection across reloads", async () => {
+  dom.window.localStorage.setItem("smart-scheduler-locale", "en");
   const user = userEvent.setup();
   const { unmount } = render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  await user.click(screen.getByRole("button", { name: "Open navigation" }));
   await user.click(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }));
   assert.equal(document.documentElement.lang, "el");
   assert.equal(dom.window.localStorage.getItem("smart-scheduler-locale"), "el");
@@ -242,6 +244,7 @@ test("language selector updates navigation and persists the selection across rel
   assert.equal(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }).getAttribute("aria-pressed"), "true");
   unmount();
   render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  await user.click(screen.getByRole("button", { name: "Άνοιγμα πλοήγησης" }));
   assert.equal(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }).getAttribute("aria-pressed"), "true");
   await user.click(screen.getByRole("button", { name: "🇬🇧 English" }));
   assert.equal(document.documentElement.lang, "en");
