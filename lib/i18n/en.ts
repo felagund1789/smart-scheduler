@@ -1,5 +1,11 @@
 export const en = {
   language: "Language",
+  colorPalette: "Color palette",
+  paletteBlue: "Ocean blue",
+  paletteForest: "Forest",
+  palettePlum: "Plum",
+  paletteTerracotta: "Terracotta",
+  paletteStorageFailed: "Could not load or save the color palette preference on this device.",
   navigation: "Main navigation",
   openNavigation: "Open navigation",
   closeNavigation: "Close navigation",

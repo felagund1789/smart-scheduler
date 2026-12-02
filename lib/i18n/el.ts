@@ -2,6 +2,12 @@ import type { MessageKey } from "./en";
 
 export const el: Record<MessageKey, string> = {
   language: "Γλώσσα",
+  colorPalette: "Παλέτα χρωμάτων",
+  paletteBlue: "Γαλάζιο του ωκεανού",
+  paletteForest: "Δάσος",
+  palettePlum: "Δαμασκηνί",
+  paletteTerracotta: "Τερακότα",
+  paletteStorageFailed: "Δεν ήταν δυνατή η φόρτωση ή η αποθήκευση της προτίμησης παλέτας χρωμάτων σε αυτή τη συσκευή.",
   navigation: "Κύρια πλοήγηση",
   openNavigation: "Άνοιγμα πλοήγησης",
   closeNavigation: "Κλείσιμο πλοήγησης",

@@ -8,7 +8,7 @@ The desktop layout uses a left sidebar for management pages, schedule history, a
 
 Choose English or Greek using the language selector in the sidebar or mobile menu. The preference is saved on this device, separately from backups. Localization is complete for both languages. To add a language, copy `lib/i18n/en.ts` to a new file typed as `Record<MessageKey, string>`, register it in `lib/i18n/messages.ts`, and add it to the selector in `app/navigation.tsx`.
 
-The Chakra UI theme in `app/provider.tsx` uses deep blue for primary navigation and actions, slate for backgrounds and text, and teal for accents and notices.
+Choose Ocean blue, Forest, Plum, or Terracotta from the color palette picker in the sidebar or mobile menu. The selection is saved on this device, separately from backups. Ocean blue is the default.
 
 **Desktop schedule** (before the latest calendar styling)
 
@@ -23,7 +23,7 @@ The Chakra UI theme in `app/provider.tsx` uses deep blue for primary navigation 
 - **Frontend:** Next.js App Router, React, TypeScript, Chakra UI, and Emotion. The site is statically exported; interactive screens run in the browser.
 - **Scheduling:** `lib/scheduler.ts` builds the mixed-integer model and validates schedules. `public/solver-worker.js` runs HiGHS WebAssembly in a Web Worker, keeping the solver off the UI thread. If the model is infeasible, the worker solves a relaxed model to report one minimum shortfall.
 - **Persistence:** `app/scheduler-app.tsx` stores the versioned configuration and schedule snapshots in browser local storage. `lib/storage.ts` uses Zod and scheduling checks to validate stored data and JSON backups before loading them.
-- **UI:** Route pages in `app/` render the scheduler shell; `app/navigation.tsx`, `app/management.tsx`, and `app/schedule-calendar.tsx` implement navigation, configuration forms, and the calendar. Theme tokens are defined in `app/provider.tsx`, with additional layout styles in `app/globals.css`.
+- **UI:** Route pages in `app/` render the scheduler shell; `app/navigation.tsx`, `app/management.tsx`, and `app/schedule-calendar.tsx` implement navigation, configuration forms, and the calendar. Default theme tokens are defined in `app/provider.tsx`; alternative palettes and layout styles are in `app/globals.css`.
 
 ## Run and deploy
 

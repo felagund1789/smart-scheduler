@@ -252,6 +252,43 @@ test("language selector updates navigation and persists the selection across rel
   assert.ok(screen.getByRole("link", { name: "Schedule" }));
 });
 
+test("palette picker updates the page and persists across reloads and languages", async () => {
+  dom.window.localStorage.setItem("smart-scheduler-locale", "en");
+  const user = userEvent.setup();
+  const { unmount } = render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  assert.equal(document.documentElement.dataset.palette, "blue");
+  await user.click(screen.getByRole("button", { name: "Open navigation" }));
+  const picker = screen.getByRole("combobox", { name: "Color palette" });
+  assert.deepEqual(Array.from((picker as HTMLSelectElement).options, option => option.value), ["blue", "forest", "plum", "terracotta"]);
+  for (const palette of ["forest", "plum", "terracotta", "blue", "forest"]) {
+    await user.selectOptions(picker, palette);
+    assert.equal(document.documentElement.dataset.palette, palette);
+    assert.equal(dom.window.localStorage.getItem("smart-scheduler-palette"), palette);
+  }
+  await user.click(screen.getByRole("button", { name: "🇬🇷 Ελληνικά" }));
+  assert.equal((screen.getByRole("combobox", { name: "Παλέτα χρωμάτων" }) as HTMLSelectElement).value, "forest");
+  unmount();
+  render(<Provider><SchedulerApp page="employees" /></Provider>);
+  assert.equal(document.documentElement.dataset.palette, "forest");
+  await user.click(screen.getByRole("button", { name: "Άνοιγμα πλοήγησης" }));
+  assert.equal((screen.getByRole("combobox", { name: "Παλέτα χρωμάτων" }) as HTMLSelectElement).value, "forest");
+});
+
+test("palette picker reports a storage failure while applying the selected palette", async context => {
+  dom.window.localStorage.setItem("smart-scheduler-locale", "en");
+  const setItem = dom.window.Storage.prototype.setItem;
+  context.mock.method(dom.window.Storage.prototype, "setItem", function (this: Storage, key: string, value: string) {
+    if (key === "smart-scheduler-palette") throw new Error("Storage unavailable");
+    return setItem.call(this, key, value);
+  });
+  const user = userEvent.setup();
+  render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  await user.click(screen.getByRole("button", { name: "Open navigation" }));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Color palette" }), "plum");
+  assert.equal(document.documentElement.dataset.palette, "plum");
+  assert.ok(screen.getByRole("alert", { name: "" }).textContent?.includes("Could not load or save the color palette"));
+});
+
 test("page content and calendar render in Greek", async () => {
   dom.window.localStorage.setItem("smart-scheduler-locale", "el");
   render(<Provider><SchedulerApp page="schedule" /></Provider>);

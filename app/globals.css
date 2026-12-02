@@ -1,4 +1,19 @@
 :root { color-scheme: light; }
+:root[data-palette="forest"] {
+  --chakra-colors-primary-50: #f0fdf4; --chakra-colors-primary-100: #dcfce7; --chakra-colors-primary-500: #15803d; --chakra-colors-primary-600: #166534; --chakra-colors-primary-700: #14532d; --chakra-colors-primary-800: #104328; --chakra-colors-primary-900: #102f20;
+  --chakra-colors-secondary-50: #f5f8f5; --chakra-colors-secondary-100: #e5eee7; --chakra-colors-secondary-200: #cbdccf; --chakra-colors-secondary-500: #647d69; --chakra-colors-secondary-700: #344f3c; --chakra-colors-secondary-900: #1b3322;
+  --chakra-colors-accent-50: #f7fee7; --chakra-colors-accent-100: #ecfccb; --chakra-colors-accent-500: #4d7c0f; --chakra-colors-accent-600: #3f6212; --chakra-colors-accent-700: #365314;
+}
+:root[data-palette="plum"] {
+  --chakra-colors-primary-50: #faf5ff; --chakra-colors-primary-100: #f3e8ff; --chakra-colors-primary-500: #7e22ce; --chakra-colors-primary-600: #6b21a8; --chakra-colors-primary-700: #581c87; --chakra-colors-primary-800: #46196c; --chakra-colors-primary-900: #321247;
+  --chakra-colors-secondary-50: #f8f6fa; --chakra-colors-secondary-100: #eee8f2; --chakra-colors-secondary-200: #ddd0e5; --chakra-colors-secondary-500: #7c6b85; --chakra-colors-secondary-700: #503c5c; --chakra-colors-secondary-900: #32223c;
+  --chakra-colors-accent-50: #fdf2f8; --chakra-colors-accent-100: #fce7f3; --chakra-colors-accent-500: #be185d; --chakra-colors-accent-600: #9d174d; --chakra-colors-accent-700: #831843;
+}
+:root[data-palette="terracotta"] {
+  --chakra-colors-primary-50: #fff7ed; --chakra-colors-primary-100: #ffedd5; --chakra-colors-primary-500: #c2410c; --chakra-colors-primary-600: #9a3412; --chakra-colors-primary-700: #7c2d12; --chakra-colors-primary-800: #64250f; --chakra-colors-primary-900: #431d12;
+  --chakra-colors-secondary-50: #faf7f5; --chakra-colors-secondary-100: #f2e9e4; --chakra-colors-secondary-200: #e4d3c9; --chakra-colors-secondary-500: #846c60; --chakra-colors-secondary-700: #5a4034; --chakra-colors-secondary-900: #3c291f;
+  --chakra-colors-accent-50: #fefce8; --chakra-colors-accent-100: #fef9c3; --chakra-colors-accent-500: #a16207; --chakra-colors-accent-600: #854d0e; --chakra-colors-accent-700: #713f12;
+}
 body { margin: 0; background: var(--chakra-colors-secondary-50); color: var(--chakra-colors-secondary-900); }
 main { min-width: 0; }
 .notice, .feedback { border-radius: 8px; padding: 15px 18px; background: var(--chakra-colors-accent-50); color: var(--chakra-colors-accent-700); }

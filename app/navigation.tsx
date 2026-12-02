@@ -2,9 +2,23 @@
 
 import { Box, Button, Drawer, Flex, Heading, IconButton, Link as ChakraLink, Portal, Stack, Text } from "@chakra-ui/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { Page } from "./scheduler-app";
+import { Select } from "./select";
+
+const paletteKey = "smart-scheduler-palette";
+const palettes = [
+  { id: "blue", label: "paletteBlue" },
+  { id: "forest", label: "paletteForest" },
+  { id: "plum", label: "palettePlum" },
+  { id: "terracotta", label: "paletteTerracotta" },
+] as const;
+type Palette = typeof palettes[number]["id"];
+
+function isPalette(value: string | null): value is Palette {
+  return palettes.some(palette => palette.id === value);
+}
 
 const pages: { id: Page; href: string }[] = [
   { id: "qualifications", href: "/qualifications" },
@@ -24,6 +38,29 @@ export function Navigation({ page, ready, working, canLeave, onExport, onRestore
 }) {
   const [open, setOpen] = useState(false);
   const { locale, setLocale, t } = useI18n();
+  const [palette, setPalette] = useState<Palette>("blue");
+  const [paletteError, setPaletteError] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(paletteKey);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (isPalette(saved)) setPalette(saved);
+    } catch { setPaletteError(true); }
+  }, []);
+
+  useEffect(() => { document.documentElement.dataset.palette = palette; }, [palette]);
+
+  function changePalette(value: string) {
+    if (!isPalette(value)) {
+      console.error("Invalid color palette:", value);
+      return;
+    }
+    setPalette(value);
+    try { localStorage.setItem(paletteKey, value); setPaletteError(false); }
+    catch { setPaletteError(true); }
+  }
+
   const links = <Flex direction="column" flex="1" minH="0">
     <Stack as="nav" aria-label={t("navigation")} gap="1">
       {pages.map(item => <ChakraLink asChild key={item.id} display="block" px="4" py="3" borderRadius="md"
@@ -38,7 +75,16 @@ export function Navigation({ page, ready, working, canLeave, onExport, onRestore
       <Button justifyContent="start" textAlign="start" variant="ghost" color="primary.100" _hover={{ bg: "primary.700", color: "white" }} disabled={!ready || working} textWrap="wrap" height={"3.5rem"} onClick={onExport}>{t("exportBackup")}</Button>
       <Button justifyContent="start" textAlign="start" variant="ghost" color="primary.100" _hover={{ bg: "primary.700", color: "white" }} disabled={working}  textWrap="wrap" height={"3.5rem"} onClick={() => { setOpen(false); onRestore(); }}>{t("restoreBackup")}</Button>
     </Stack>
-    <Box role="group" aria-label={t("language")} mt="auto" pt="4">
+    <Box mt="auto" pt="4">
+      <Text as="label" display="block" fontSize="sm" fontWeight="semibold" color="primary.100" mb="2">
+        {t("colorPalette")}
+        <Select aria-label={t("colorPalette")} display="block" w="full" mt="2" value={palette} onChange={event => changePalette(event.target.value)}>
+          {palettes.map(option => <option key={option.id} value={option.id}>{t(option.label)}</option>)}
+        </Select>
+      </Text>
+      {paletteError && <Text role="alert" color="white" fontSize="sm" mb="2">{t("paletteStorageFailed")}</Text>}
+    </Box>
+    <Box role="group" aria-label={t("language")} pt="4">
       <Text fontSize="sm" fontWeight="semibold" color="primary.100" mb="2">{t("language")}</Text>
       <Flex gap="2">
         <Button flex="1" size="sm" aria-pressed={locale === "en"} bg={locale === "en" ? "primary.600" : "transparent"}
