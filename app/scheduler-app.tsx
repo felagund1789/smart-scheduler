@@ -8,7 +8,9 @@ import { useI18n } from "@/lib/i18n";
 import { MessageError, type AppMessage } from "@/lib/i18n/messages";
 import { Management } from "./management";
 import { ScheduleCalendar } from "./schedule-calendar";
+import { PrintSchedule } from "./print-schedule";
 import { Navigation } from "./navigation";
+import { Select } from "./select";
 
 const KEY = "smart-scheduler-v1";
 const fresh = (): Store => ({ version: 1, config: emptyConfig(), schedules: [] });
@@ -32,6 +34,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
   const [details, setDetails] = useState<string[]>([]);
   const [working, setWorking] = useState(false);
   const [selected, setSelected] = useState("");
+  const [printEmployee, setPrintEmployee] = useState("");
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const [editing, setEditing] = useState(false);
   const [restoreVersion, setRestoreVersion] = useState(0);
@@ -74,7 +77,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
   function updateConfig(config: Config) { if (save({ ...store, config })) { setMessage(""); setDetails([]); return true; } return false; }
   function selectSchedule(value: string) {
     if (draft && !window.confirm(t("discardScheduleEdits"))) return;
-    setSelected(value); setDraft(null); setDetails([]); setMessage("");
+    setSelected(value); setPrintEmployee(""); setDraft(null); setDetails([]); setMessage("");
   }
   function generate() {
     if (selected < currentMonth()) {
@@ -138,6 +141,7 @@ export default function SchedulerApp({ page }: { page: Page }) {
   }
   const c = store.config;
   const schedule = store.schedules.find(s => s.month === selected);
+  const printEmployeeId = schedule?.config.employees.some(employee => employee.id === printEmployee) ? printEmployee : "";
   const feedback = message || (loadError === null ? "" : t("loadFailed", { error: typeof loadError === "string" ? loadError : t(loadError.key, loadError.params) }));
 
   return <>
@@ -164,7 +168,17 @@ export default function SchedulerApp({ page }: { page: Page }) {
         </div>
         {!schedule && <Text>{t("noSchedule")}</Text>}
         {schedule && <><div className="actions schedule-actions"><Button onClick={() => saveDraft(schedule)} disabled={!draft}>{t("saveChanges")}</Button><Button className="secondary" onClick={() => { setDraft(null); setDetails([]); setMessage(t("editsDiscarded")); }} disabled={!draft}>{t("discardChanges")}</Button><Button className="text-button" onClick={() => { if (window.confirm(t("deleteScheduleConfirm", { month: schedule.month })) && save({ ...store, schedules: store.schedules.filter(s => s.month !== schedule.month) })) { setDraft(null); setDetails([]); setMessage(t("scheduleDeleted")); } }}>{t("deleteSchedule")}</Button></div>
-          <Text>{t("savedDescription")}</Text></>}
+          <Text>{t("savedDescription")}</Text>
+          <div className="actions schedule-actions">
+            <label htmlFor="print-employee">{t("printFor")}</label>
+            <Select id="print-employee" value={printEmployeeId} onChange={event => setPrintEmployee(event.target.value)}>
+              <option value="">{t("allEmployees")}</option>
+              {schedule.config.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
+            </Select>
+            <Button className="secondary" onClick={() => window.print()}>{t("printSchedule")}</Button>
+          </div>
+          <PrintSchedule schedule={schedule} assignments={draft || schedule.assignments} employeeId={printEmployeeId} hasDraft={!!draft} />
+        </>}
         <ScheduleCalendar month={selected} schedule={schedule} assignments={draft || schedule?.assignments || {}} onChange={(slotId, employeeId) => {
           if (schedule) setDraft({ ...(draft || schedule.assignments), [slotId]: employeeId });
         }} />

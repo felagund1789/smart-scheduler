@@ -50,6 +50,8 @@ If there is no feasible solution, the app minimizes the sum of uncovered shifts 
 
 Saved schedules are displayed as Monday-first calendars, including the shaded adjacent days in full weeks. Each day groups its shift selectors into position columns. Scroll horizontally when needed to see the full calendar.
 
+For a saved month, select All employees or an employee from that schedule's snapshot and choose Print schedule. The landscape printout shows a Monday-first calendar, including adjacent days in full weeks, with shift start times in a legend. It includes any unsaved edits and labels them as such.
+
 Saved schedules are independent snapshots. **Overlapping weeks in different months are not synchronized, and shifts outside a generated range are not checked.** Review neighboring schedules together before using them operationally. Configuration changes do not alter previously saved schedules. Edits are staged so swaps can be made together; saving is blocked until every rule is satisfied again.
 
 ## Data and privacy

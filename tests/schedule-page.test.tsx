@@ -26,12 +26,14 @@ let within: typeof import("@testing-library/react").within;
 let act: typeof import("@testing-library/react").act;
 let userEvent: typeof import("@testing-library/user-event").default;
 let SchedulerApp: typeof import("../app/scheduler-app").default;
+let PrintSchedule: typeof import("../app/print-schedule").PrintSchedule;
 let Provider: typeof import("../app/provider").Provider;
 
 before(async () => {
   ({ render, cleanup, screen, within, act } = await import("@testing-library/react"));
   userEvent = (await import("@testing-library/user-event")).default;
   ({ default: SchedulerApp } = await import("../app/scheduler-app"));
+  ({ PrintSchedule } = await import("../app/print-schedule"));
   ({ Provider } = await import("../app/provider"));
 });
 afterEach(() => {
@@ -90,6 +92,92 @@ test("deleting a saved schedule leaves its month visible as an empty calendar", 
   assert.ok(screen.getByText("No schedule saved for this month."));
   assert.equal(within(screen.getByRole("region", { name: "Schedule calendar" })).queryAllByRole("combobox").length, 0);
   assert.deepEqual(JSON.parse(dom.window.localStorage.getItem("smart-scheduler-v1")!).schedules, []);
+});
+
+test("prints the whole snapshot or one employee, including unsaved edits", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 15, 12) });
+  const snapshot: Config = {
+    ...config,
+    employees: [...config.employees, { id: "e2", name: "Blair", qualifications: [], unavailableShifts: [] }],
+    positions: [...config.positions, { ...config.positions[0], id: "p2", name: "Kitchen" }],
+  };
+  const slots = makeSlots(snapshot, "2026-12");
+  const schedule: Schedule = { month: "2026-12", config: snapshot, assignments: Object.fromEntries(slots.map(slot => [slot.id, slot.positionId === "p1" ? "e1" : "e2"])) };
+  dom.window.localStorage.setItem("smart-scheduler-v1", JSON.stringify({ version: 1, config, schedules: [schedule] }));
+  let printCalls = 0;
+  context.mock.method(dom.window, "print", () => { printCalls++; });
+  const user = userEvent.setup();
+  render(<Provider><SchedulerApp page="schedule" /></Provider>);
+
+  const selector = screen.getByRole("combobox", { name: "Print for" });
+  assert.deepEqual(Array.from((selector as HTMLSelectElement).options, option => option.text), ["All employees", "Alex", "Blair"]);
+  const printout = document.querySelector(".print-schedule")!;
+  assert.match(printout.querySelector("style")!.textContent!, /@page\s*\{\s*size:\s*landscape/);
+  assert.equal(printout.querySelectorAll("thead th").length, 7);
+  assert.deepEqual(Array.from(printout.querySelectorAll("thead th"), th => th.textContent), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+  assert.equal(printout.querySelectorAll("tbody tr").length, 5);
+  assert.ok(Array.from(printout.querySelectorAll("tbody tr")).every(row => row.querySelectorAll("td").length === 7));
+  assert.ok(printout.querySelector('time[datetime="2026-11-30"]')?.closest("td")?.classList.contains("outside-month"));
+  assert.equal(printout.querySelector(".print-legend")?.textContent, "Shifts: Morning: 06:00");
+  const firstDay = printout.querySelector('time[datetime="2026-11-30"]')!.closest("td")!;
+  assert.deepEqual(Array.from(firstDay.querySelectorAll(".print-position"), position => position.textContent), ["DeskAlex (Morning)", "KitchenBlair (Morning)"]);
+  assert.doesNotMatch(firstDay.textContent!, /06:00/);
+  assert.equal(printout.querySelector('time[datetime="2026-12-05"]')?.closest("td")?.querySelectorAll(".print-position").length, 0);
+  await user.click(screen.getByRole("button", { name: "Print schedule" }));
+  assert.equal(printCalls, 1);
+
+  await user.selectOptions(selector, "e2");
+  assert.equal(printout.querySelectorAll("tbody tr").length, 5);
+  assert.doesNotMatch(firstDay.textContent!, /Alex|Blair|Desk/);
+  assert.equal(firstDay.querySelector(".print-position")?.textContent, "KitchenMorning");
+  assert.match(printout.textContent!, /Blair/);
+  assert.match(printout.textContent!, /Kitchen/);
+  await user.selectOptions(within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox")[0], "e2");
+  assert.deepEqual(Array.from(firstDay.querySelectorAll(".print-position"), position => position.textContent), ["DeskMorning", "KitchenMorning"]);
+  assert.match(printout.textContent!, /Includes unsaved changes/);
+  await user.selectOptions(selector, "");
+  await user.selectOptions(within(screen.getByRole("region", { name: "Schedule calendar" })).getAllByRole("combobox")[0], "");
+  assert.match(firstDay.textContent!, /Unassigned \(Morning\)/);
+  await user.click(screen.getByRole("button", { name: "Print schedule" }));
+  assert.equal(printCalls, 2);
+});
+
+test("print calendar groups ordered shifts by position and retains empty six-week months", () => {
+  const snapshot: Config = {
+    ...config,
+    shifts: [{ id: "s2", name: "Evening", start: "14:00" }, ...config.shifts],
+    employees: [...config.employees, { id: "e2", name: "Blair", qualifications: [], unavailableShifts: [] }],
+    positions: [{ ...config.positions[0], shifts: [{ shiftId: "s2", days: [0] }, { shiftId: "s1", days: [0] }] }],
+  };
+  const schedule: Schedule = { month: "2026-03", config: snapshot, assignments: { "2026-02-23|p1|s1": "e1", "2026-02-23|p1|s2": "e2" } };
+  const { rerender } = render(<Provider><PrintSchedule schedule={schedule} assignments={schedule.assignments} employeeId="" hasDraft={false} /></Provider>);
+  const printout = document.querySelector(".print-schedule")!;
+  assert.equal(printout.querySelectorAll("tbody tr").length, 6);
+  assert.equal(printout.querySelectorAll("tbody td").length, 42);
+  assert.equal(printout.querySelector(".print-legend")?.textContent, "Shifts: Evening: 14:00Morning: 06:00");
+  const firstDay = printout.querySelector('time[datetime="2026-02-23"]')!.closest("td")!;
+  assert.deepEqual(Array.from(firstDay.querySelectorAll(".print-position > div"), row => row.textContent), ["Alex (Morning)", "Blair (Evening)"]);
+  rerender(<Provider><PrintSchedule schedule={schedule} assignments={{}} employeeId="e2" hasDraft={false} /></Provider>);
+  assert.equal(printout.querySelectorAll("tbody td").length, 42);
+  assert.equal(printout.querySelectorAll(".print-position").length, 0);
+});
+
+test("print controls follow the selected month and locale", async context => {
+  context.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 15, 12) });
+  dom.window.localStorage.setItem("smart-scheduler-locale", "el");
+  dom.window.localStorage.setItem("smart-scheduler-v1", JSON.stringify({ version: 1, config, schedules: [savedSchedule("2026-12")] }));
+  const user = userEvent.setup();
+  render(<Provider><SchedulerApp page="schedule" /></Provider>);
+  assert.ok(screen.getByRole("option", { name: "Όλοι οι εργαζόμενοι" }));
+  assert.ok(screen.getByRole("button", { name: "Εκτύπωση προγράμματος" }));
+  assert.equal(document.querySelector(".print-schedule thead th")?.textContent, "Δευ");
+  assert.match(document.querySelector(".print-legend")!.textContent!, /Βάρδιες:/);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Εκτύπωση για" }), "e1");
+  await user.click(screen.getByRole("button", { name: "Επόμενος μήνας" }));
+  assert.equal(screen.queryByRole("button", { name: "Εκτύπωση προγράμματος" }), null);
+  assert.equal(document.querySelector(".print-schedule"), null);
+  await user.click(screen.getByRole("button", { name: "Προηγούμενος μήνας" }));
+  assert.equal((screen.getByRole("combobox", { name: "Εκτύπωση για" }) as HTMLSelectElement).value, "");
 });
 
 test("generates and displays the selected future month", async context => {
