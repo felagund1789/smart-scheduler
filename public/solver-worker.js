@@ -1,4 +1,5 @@
 import loadHighs from "/solver/highs.mjs";
+import { improveAssignments } from "/schedule-optimizer.mjs";
 
 self.onmessage = async ({ data }) => {
   try {
@@ -10,7 +11,7 @@ self.onmessage = async ({ data }) => {
       for (const variable of data.model.variables) {
         if (result.Columns[variable.name]?.Primal > 0.5) assignments[variable.slotId] = variable.employeeId;
       }
-      self.postMessage({ status: "success", assignments });
+      self.postMessage({ status: "success", assignments: improveAssignments(data.model, assignments, highs) });
     } else if (result.Status === "Infeasible") {
       const diagnostic = highs.solve(data.relaxed.lp, options);
       if (diagnostic.Status !== "Optimal") {
