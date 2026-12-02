@@ -13,6 +13,8 @@ const palettes = [
   { id: "forest", label: "paletteForest" },
   { id: "plum", label: "palettePlum" },
   { id: "terracotta", label: "paletteTerracotta" },
+  { id: "lime", label: "paletteLime" },
+  { id: "sunset", label: "paletteSunset" }
 ] as const;
 type Palette = typeof palettes[number]["id"];
 

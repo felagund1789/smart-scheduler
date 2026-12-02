@@ -274,7 +274,7 @@ test("palette picker updates the page and persists across reloads and languages"
   await user.click(screen.getByRole("button", { name: "Open navigation" }));
   const picker = screen.getByRole("combobox", { name: "Color palette" });
   assert.deepEqual(Array.from((picker as HTMLSelectElement).options, option => option.value), ["blue", "forest", "plum", "terracotta"]);
-  for (const palette of ["forest", "plum", "terracotta", "blue", "forest"]) {
+  for (const palette of ["forest", "plum", "terracotta", "blue", "forest", "lime", "sunset"]) {
     await user.selectOptions(picker, palette);
     assert.equal(document.documentElement.dataset.palette, palette);
     assert.equal(dom.window.localStorage.getItem("smart-scheduler-palette"), palette);

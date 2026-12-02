@@ -7,6 +7,8 @@ export const el: Record<MessageKey, string> = {
   paletteForest: "Δάσος",
   palettePlum: "Δαμασκηνί",
   paletteTerracotta: "Τερακότα",
+  paletteLime: "Λάιμ",
+  paletteSunset: "Ηλιοβασίλεμα",
   paletteStorageFailed: "Δεν ήταν δυνατή η φόρτωση ή η αποθήκευση της προτίμησης παλέτας χρωμάτων σε αυτή τη συσκευή.",
   navigation: "Κύρια πλοήγηση",
   openNavigation: "Άνοιγμα πλοήγησης",

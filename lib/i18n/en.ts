@@ -5,6 +5,8 @@ export const en = {
   paletteForest: "Forest",
   palettePlum: "Plum",
   paletteTerracotta: "Terracotta",
+  paletteLime: "Lime",
+  paletteSunset: "Sunset",
   paletteStorageFailed: "Could not load or save the color palette preference on this device.",
   navigation: "Main navigation",
   openNavigation: "Open navigation",
