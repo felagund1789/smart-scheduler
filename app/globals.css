@@ -56,7 +56,7 @@ button.icon-button.delete { color: #985046; }
 .print-schedule { display: none; }
 @media print {
   body:has(> .print-schedule) > :not(.print-schedule) { display: none !important; }
-  body:has(> .print-schedule) { background: white; color: black; }
+  body:has(> .print-schedule) { background: white; color: black; min-height: 0; }
   .print-schedule { display: block; font-size: 8pt; }
   .print-schedule h1 { font-size: 16pt; margin: 0 0 8pt; }
   .print-schedule p { margin: 0 0 8pt; }
