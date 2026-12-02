@@ -92,7 +92,16 @@ export function validateSchedule(schedule: Schedule): AppMessage[] {
 }
 
 export type Model = { lp: string; slots: Slot[]; variables: { name: string; slotId: string; employeeId: string }[]; shortfalls: { name: string; label: AppMessage }[] };
-export function buildModel(c: Config, month: string, relaxed: boolean): Model {
+// Assignments of the previous month's schedule for the week shared with this month's grid.
+export function carriedAssignments(schedules: Schedule[], month: string): Record<string, string> {
+  const [year, value] = month.split("-").map(Number);
+  const previous = new Date(Date.UTC(year, value - 2, 1)).toISOString().slice(0, 7);
+  const schedule = schedules.find(s => s.month === previous);
+  if (!schedule) return {};
+  const week = new Set(monthDays(month).slice(0, 7));
+  return Object.fromEntries(Object.entries(schedule.assignments).filter(([id]) => week.has(id.slice(0, 10))));
+}
+export function buildModel(c: Config, month: string, relaxed: boolean, fixed: Record<string, string> = {}): Model {
   const slots = makeSlots(c, month);
   const variables: Model["variables"] = [];
   for (let s = 0; s < slots.length; s++) for (let e = 0; e < c.employees.length; e++) {
@@ -109,6 +118,7 @@ export function buildModel(c: Config, month: string, relaxed: boolean): Model {
     if (relaxed) names.push(shortage(`miss${i}`, { key: "uncovered", params: { date: s.date, position: c.positions.find(p => p.id === s.positionId)?.name ?? "", shift: c.shifts.find(t => t.id === s.shiftId)?.name ?? "" } }));
     rows.push(` cover${i}: ${expression(names)} = 1`);
   });
+  variables.filter(v => fixed[v.slotId] === v.employeeId).forEach((v, i) => rows.push(` fixed${i}: ${v.name} = 1`));
   const dates = monthDays(month);
   c.employees.forEach((e, ei) => {
     const own = variables.filter(v => v.employeeId === e.id);

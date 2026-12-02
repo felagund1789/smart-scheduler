@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Heading, Text } from "@chakra-ui/react";
-import { buildModel, configErrors, emptyConfig, monthDays, monthLabel, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
+import { buildModel, carriedAssignments, configErrors, emptyConfig, monthDays, monthLabel, validateSchedule, type Config, type Schedule, type Store } from "@/lib/scheduler";
 import { parseStore } from "@/lib/storage";
 import { useI18n } from "@/lib/i18n";
 import { MessageError, type AppMessage } from "@/lib/i18n/messages";
@@ -92,8 +92,9 @@ export default function SchedulerApp({ page }: { page: Page }) {
     if (store.schedules.some(s => s.month === month) && !window.confirm(t("replaceSchedule", { month }))) return;
     if (draft && !window.confirm(t("discardScheduleEdits"))) return;
     const config = structuredClone(store.config);
-    const model = buildModel(config, month, false);
-    const relaxed = buildModel(config, month, true);
+    const fixed = carriedAssignments(store.schedules, month);
+    const model = buildModel(config, month, false, fixed);
+    const relaxed = buildModel(config, month, true, fixed);
     setWorking(true); setMessage(t("generating")); setDetails([]);
     const w = new Worker("/solver-worker.js", { type: "module" });
     worker.current = w;
